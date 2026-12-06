@@ -1,6 +1,7 @@
 import { applyElectionSwing, normalizeSwing } from './election-swing.js';
 import { captureMap, restoreMap } from './map-save.js';
 import { createSavedMaps } from './ui/saved-maps.js';
+import { createHelp } from './ui/help.js';
 import { generateState } from './state-generator.js';
 import { applyPrecinctEdit, getControlTotal, getPlanStatus, reassignPrecinct, summarizeDistricts } from './districts.js';
 import { MATCHUPS } from './matchups.js';
@@ -83,6 +84,7 @@ export function createApp(root, {
     lastStroke: null,
   };
 
+  const help = createHelp(root);
   const tooltip = createTooltip(elements.tooltip);
 
   function districtFor(precinctId) {
@@ -828,6 +830,7 @@ export function createApp(root, {
     clearCities,
     newOutline,
     destroy() {
+      help?.destroy();
       dock?.destroy();
       document.removeEventListener('keydown', onKeyDown);
       if (app.stroke?.frame) cancelAnimationFrame(app.stroke.frame);

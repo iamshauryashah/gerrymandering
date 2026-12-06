@@ -52,7 +52,8 @@ button:focus-visible,
 
 .matchup-toggle,
 .new-map-button,
-.build-state-button {
+.build-state-button,
+.help-button {
   min-height: 44px;
   display: inline-flex;
   align-items: center;
@@ -68,7 +69,8 @@ button:focus-visible,
 .matchup-toggle::before { content: "⇄"; }
 .matchup-toggle:hover,
 .new-map-button:hover,
-.build-state-button:hover { background: #ece8dc; }
+.build-state-button:hover,
+.help-button:hover { background: #ece8dc; }
 .new-map-button::before { content: "↻"; }
 .build-state-button::before { content: "✎"; }
 
@@ -168,7 +170,8 @@ button:focus-visible,
     .app:not(.is-building) .toolbar { flex-wrap: nowrap; margin: 0; }
     .app:not(.is-building) .matchup-toggle,
     .app:not(.is-building) .new-map-button,
-    .app:not(.is-building) .build-state-button { min-height: 36px; padding: 0.3rem 0.9rem; }
+    .app:not(.is-building) .build-state-button,
+    .app:not(.is-building) .help-button { min-height: 36px; padding: 0.3rem 0.9rem; }
 
     /* The brush bar holds every control and a three-line note in its one 52 px row (feature 013). */
     .app:not(.is-building) .brush-tool { flex-wrap: nowrap; gap: 0 8px; padding: 4px 8px; }
@@ -584,3 +587,23 @@ button:focus-visible,
 .saved-map-list li { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; border-top: 1px solid #d4d0c5; padding: 12px 0; }
 .saved-map-list li > div { flex: 1 1 180px; min-width: 0; overflow-wrap: anywhere; }
 .saved-map-list small { display: block; color: var(--muted); font-size: 0.75rem; margin-top: 3px; }
+
+/* A native modal keeps help above the map and shared widgets, with keyboard focus inside. */
+.help-dialog { width: min(660px, calc(100vw - 24px)); max-height: calc(100dvh - 32px); padding: 0; overflow-y: auto; overscroll-behavior: contain; border: 2px solid var(--accent); border-radius: var(--radius); color: var(--ink); background: var(--bg); box-shadow: 0 18px 65px rgb(0 0 0 / .25); }
+.help-dialog::backdrop { background: rgb(15 23 42 / .5); }
+.help-heading { position: sticky; top: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 20px; background: var(--card); border-bottom: 1px solid #d4d0c5; }
+.help-heading h2 { margin: 0; font-size: 1.15rem; }
+.help-heading button { flex: none; padding: 6px 14px; min-height: 40px; border: 1px solid var(--ink); border-radius: 999px; background: var(--card); color: var(--ink); cursor: pointer; }
+.help-body { padding: 4px 20px 20px; font-size: .95rem; line-height: 1.6; }
+.help-body section { margin-top: 22px; }
+.help-body h3 { margin: 0 0 8px; font-size: 1rem; color: var(--accent); }
+.help-body p { margin: 8px 0; }
+.help-body ol, .help-body ul { padding-left: 23px; }
+.help-body li { margin: 8px 0; }
+.help-body kbd { padding: 1px 5px; border: 1px solid #c9c4b9; border-radius: 4px; background: var(--card); font-size: .85em; }
+.help-body .help-challenge { margin-top: 24px; padding: 12px 14px; background: var(--accent-soft); border-radius: 8px; }
+.help-dialog :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+@media (max-width: 420px) {
+  .help-heading { padding: 12px 14px; }
+  .help-body { padding: 4px 14px 16px; }
+}

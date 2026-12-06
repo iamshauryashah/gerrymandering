@@ -4,6 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Gerrymandering like Gerry the Salamander</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=gerry-goofy-1">
+  <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png?v=gerry-goofy-1">
+  <link rel="shortcut icon" href="/favicon.ico?v=gerry-goofy-1">
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=gerry-goofy-1">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body data-autostart="true">
@@ -19,6 +23,7 @@
             <button type="button" class="matchup-toggle" data-role="matchup-toggle">Democrats vs Republicans</button>
             <button type="button" class="new-map-button" data-role="new-map">New map</button>
             <button type="button" class="build-state-button" data-role="build-state">Build a state</button>
+            <button type="button" class="help-button" data-role="help-open" aria-haspopup="dialog" aria-controls="gerry-help">Help</button>
           </div>
         </header>
 
@@ -127,6 +132,58 @@
         <p class="notice" data-role="notice">This state, its precincts, and every voter in it are fictional: randomly generated, or built by you with "Build a state". Districts start empty for you to draw. Every voter's choice is known, so all results are exact counts.</p>
       </div>
     </div>
+    <dialog class="help-dialog" id="gerry-help" data-role="help-dialog" aria-labelledby="help-title">
+      <header class="help-heading">
+        <h2 id="help-title">How to play with Gerry</h2>
+        <button type="button" data-role="help-close" aria-label="Close help" autofocus>Close</button>
+      </header>
+      <div class="help-body">
+        <p class="help-intro">Same voters. Different boundaries. Different winners! Draw voting districts and see how their shapes change who wins the most seats.</p>
+        <section aria-labelledby="help-start">
+          <h3 id="help-start">Your first map</h3>
+          <ol>
+            <li><strong>Choose a district.</strong> Click its pen in the district list. Districts start empty.</li>
+            <li><strong>Add precincts.</strong> Click anywhere for its first precinct, then add neighboring precincts. Click one of its precincts again to remove it. You can also move a neighboring precinct from another district, as long as both districts stay connected.</li>
+            <li><strong>Watch the seats.</strong> Each district awards one seat to the side with more voters. District control counts the seats; Statewide voters shows everyone's votes, including unassigned precincts.</li>
+            <li><strong>Finish a valid plan.</strong> Assign every precinct and get the Plan check to pass. Then try redrawing boundaries to change the outcome!</li>
+          </ol>
+        </section>
+        <section aria-labelledby="help-rules">
+          <h3 id="help-rules">What makes a valid map?</h3>
+          <ul>
+            <li>Every precinct belongs to a district, and no district is empty.</li>
+            <li>Each district is one connected piece. The game blocks edits that split a district or add a detached precinct.</li>
+            <li>The largest district has <strong>at most 10% more voters than the smallest</strong>. Balance voter counts, not land area.</li>
+          </ul>
+          <p>Seat counts update while you draw, even before your plan is valid. Check the rules before comparing finished plans.</p>
+        </section>
+        <section aria-labelledby="help-brush">
+          <h3 id="help-brush">Paint with the brush</h3>
+          <p>Select a district's pen, turn <strong>Brush</strong> on, and drag across the map. Choose Add or Erase and adjust the brush size. <strong>Only unclaimed precincts</strong> keeps Add from taking precincts from other districts.</p>
+          <p>Hold <kbd>Shift</kbd> to temporarily swap Add and Erase. Press <kbd>Esc</kbd> once to turn the brush off, then again to stop editing the district. The brush follows the same connected-district rules as clicking.</p>
+        </section>
+        <section aria-labelledby="help-colors">
+          <h3 id="help-colors">Read the colors</h3>
+          <p>Colors show which side leads; darker shades mean a larger lead. Gray means a tie. A district uses its combined result, while unassigned precincts show their own results with dots. Hover over or tab to a district to inspect its precinct colors and voter details.</p>
+          <p>The matchup button switches the party names and colors. It doesn't change anyone's votes. All states and voters are fictional, and election results come from exact voter counts.</p>
+        </section>
+        <section aria-labelledby="help-swing">
+          <h3 id="help-swing">Try an election swing</h3>
+          <p>Move the Election swing slider up to <strong>6 percentage points toward either side</strong>, in 0.1-point steps. It shifts each precinct's vote share while keeping voter totals, map shapes, and your district boundaries. Shares stop at 0% and 100%. Reset restores the original votes.</p>
+        </section>
+        <section aria-labelledby="help-build">
+          <h3 id="help-build">Build a state or start fresh</h3>
+          <p><strong>Build a state</strong> lets you place cities, select a city to set its population, and adjust the statewide voter share and city lean. Click <strong>Use this state</strong> when ready. Cities create smaller, denser precincts; districts start empty for you to draw. Cancel returns to your previous map.</p>
+          <p><strong>New map</strong> generates another fictional state. It asks before discarding a drawn district plan. A seed or custom-map link recreates the starting map; use Save map to keep your drawn districts too.</p>
+        </section>
+        <section aria-labelledby="help-save">
+          <h3 id="help-save">Keep your favorite maps</h3>
+          <p>You can play without an account. Log in through the shared account button to use <strong>Save map</strong>: name a private copy of your map, districts, matchup, and election swing. Finish or cancel the state builder first.</p>
+          <p>Use <strong>My maps</strong>, or <strong>My Gerry maps</strong> in your account menu, to reopen a save. You can keep up to 20 maps. Saving creates a new copy; changes aren't saved automatically.</p>
+        </section>
+        <p class="help-challenge"><strong>Gerry's challenge:</strong> Can a side win more districts even when it has fewer voters statewide? Try it, then redraw the same map for the other side.</p>
+      </div>
+    </dialog>
     <dialog class="maps-dialog" data-role="maps-dialog" aria-labelledby="maps-heading">
       <div class="maps-dialog-heading"><h2 id="maps-heading">My maps</h2><button type="button" data-role="maps-close" aria-label="Close saved maps">Close</button></div>
       <p data-role="maps-message" role="status" aria-live="polite">Log in with your website account to save and open your maps.</p>
