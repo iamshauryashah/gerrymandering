@@ -22,7 +22,8 @@ export const MATCHUPS = Object.freeze([
   }),
 ]);
 
-export const MARGIN_STEPS = Object.freeze([5, 10, 20, 35]);
+// Palette anchors for a continuous 0–100 percentage-point margin scale.
+export const COLOR_MARGIN_STOPS = Object.freeze([0, 5, 15, 35, 100]);
 
 export function getMatchup(id) {
   const matchup = MATCHUPS.find((m) => m.id === id);

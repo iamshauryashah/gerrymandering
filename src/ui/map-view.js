@@ -1,5 +1,5 @@
 import { MAP_HEIGHT, MAP_WIDTH, pathFromPolygon, sharedVoronoiEdge } from '../geometry.js';
-import { getResultColor, getResult, getShadeIndex } from '../formatters.js';
+import { getResultColor, getResult, getResultTextColor } from '../formatters.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const BADGE_RADIUS = 13;
@@ -25,11 +25,6 @@ function precomputeEdges(state) {
 
 function segmentsPath(segments) {
   return segments.map(([[x1, y1], [x2, y2]]) => `M${x1},${y1}L${x2},${y2}`).join('');
-}
-
-function textColorFor(status, marginPercent) {
-  if (status === 'sideA' || status === 'sideB') return getShadeIndex(marginPercent) >= 2 ? '#ffffff' : '#1d2433';
-  return '#1d2433';
 }
 
 // Nudges overlapping badges apart so every district number stays readable.
@@ -501,7 +496,7 @@ export function createMapView(svg, { onPrecinctEnter, onPrecinctMove, onPrecinct
       const group = svgEl('g', { class: 'badge', 'data-district': district.number, transform: `translate(${positions[i][0].toFixed(1)} ${positions[i][1].toFixed(1)}) scale(${scale.toFixed(2)})` });
       group.classList.toggle('selected', district.number === editingDistrict);
       const circle = svgEl('circle', { r: BADGE_RADIUS, fill: color });
-      const text = svgEl('text', { 'text-anchor': 'middle', 'dominant-baseline': 'central', fill: textColorFor(district.status, district.marginPercent) });
+      const text = svgEl('text', { 'text-anchor': 'middle', 'dominant-baseline': 'central', fill: getResultTextColor(district.status, district.marginPercent, matchup) });
       text.textContent = String(district.number);
       group.append(circle, text);
       return group;

@@ -1,6 +1,6 @@
 import { test, assert, assertEqual, assertThrows } from './test-runner.js';
-import { MATCHUPS, TIE_COLOR, getNextMatchup } from '../src/matchups.js';
-import { formatDistrictDetails, formatStatewideMakeup, formatVoterDetails, getResultColor, getStatewideResult } from '../src/formatters.js';
+import { MATCHUPS, TIE_COLOR, COLOR_MARGIN_STOPS, getNextMatchup } from '../src/matchups.js';
+import { formatDistrictDetails, formatStatewideMakeup, formatVoterDetails, getResultColor, getResultTextColor, getStatewideResult } from '../src/formatters.js';
 import { generateState } from './fixtures.js';
 
 test('every side has a short name of at most 6 characters for the district tiles (011 R10)', () => {
@@ -26,17 +26,55 @@ test('side colors match the matchup themes', () => {
   assertEqual([dr.sideA.name, dr.sideB.name], ['Democrats', 'Republicans']);
   assertEqual([sl.sideA.name, sl.sideB.name], ['Socialists', 'Libertarians']);
   assertEqual([po.sideA.name, po.sideB.name], ['Purple', 'Orange']);
-  assertEqual(getResultColor('sideA', 50, dr), dr.sideA.shades[4]);
-  assertEqual(getResultColor('sideB', 1, dr), dr.sideB.shades[0]);
+  assertEqual(getResultColor('sideA', 100, dr), dr.sideA.shades[4]);
+  assertEqual(getResultColor('sideB', 0, dr), dr.sideB.shades[0]);
 });
 
 test('stronger margins get darker shades; ties are gray; empty uses the empty style', () => {
   const m = MATCHUPS[0];
-  const shades = [1, 6, 12, 25, 40].map((margin) => getResultColor('sideA', margin, m));
+  const shades = COLOR_MARGIN_STOPS.map((margin) => getResultColor('sideA', margin, m));
   assertEqual(shades, m.sideA.shades);
   assertEqual(getResultColor('tie', 0, m), TIE_COLOR);
   assertEqual(getResultColor('empty', 0, m), 'empty');
   assertThrows(() => getResultColor('bogus', 0, m), /Unknown result status/);
+});
+
+test('vote margins within the old color bands now receive different colors for every matchup', () => {
+  for (const matchup of MATCHUPS) {
+    for (const status of ['sideA', 'sideB']) {
+      for (const [a, b] of [[1, 4], [6, 9], [12, 18], [22, 30], [40, 80], [6, 6.2]]) {
+        assert(getResultColor(status, a, matchup) !== getResultColor(status, b, matchup), `${matchup.id} ${status}: ${a} and ${b} must differ`);
+      }
+      assertEqual(getResultColor(status, -5, matchup), getResultColor(status, 0, matchup));
+      assertEqual(getResultColor(status, 150, matchup), getResultColor(status, 100, matchup));
+    }
+  }
+});
+
+test('colors remain continuous across the former band thresholds and palette anchors', () => {
+  const channels = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+  for (const matchup of MATCHUPS) {
+    for (const status of ['sideA', 'sideB']) {
+      for (const boundary of [5, 10, 15, 20, 35]) {
+        const before = channels(getResultColor(status, boundary - 0.001, matchup));
+        const after = channels(getResultColor(status, boundary + 0.001, matchup));
+        assert(before.every((value, i) => Math.abs(value - after[i]) <= 1), `no color jump at ${boundary}`);
+      }
+      const colors = new Set(Array.from({ length: 101 }, (_, margin) => getResultColor(status, margin, matchup)));
+      assert(colors.size > 90, 'the entire 0–100 scale stays active');
+    }
+  }
+});
+
+test('district number text follows the actual gradient background', () => {
+  for (const matchup of MATCHUPS) {
+    for (const status of ['sideA', 'sideB']) {
+      assertEqual(getResultTextColor(status, 0, matchup), '#1d2433');
+      assertEqual(getResultTextColor(status, 100, matchup), '#ffffff');
+    }
+    assertEqual(getResultTextColor('tie', 0, matchup), '#1d2433');
+    assertEqual(getResultTextColor('empty', 0, matchup), '#1d2433');
+  }
 });
 
 test('voter details round percentages to one decimal and format counts', () => {

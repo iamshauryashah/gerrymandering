@@ -1,20 +1,36 @@
-import { EMPTY_STYLE, MARGIN_STEPS, TIE_COLOR, getSide } from './matchups.js';
+import { EMPTY_STYLE, COLOR_MARGIN_STOPS, TIE_COLOR, getSide } from './matchups.js';
 
 const VALID_STATUSES = new Set(['sideA', 'sideB', 'tie', 'empty']);
 
-export function getShadeIndex(marginPercent) {
-  let index = 0;
-  for (const step of MARGIN_STEPS) {
-    if (marginPercent >= step) index += 1;
-  }
-  return index;
-}
+const channels = hex => [1, 3, 5].map(start => parseInt(hex.slice(start, start + 2), 16));
 
 export function getResultColor(status, marginPercent, matchup) {
   if (!VALID_STATUSES.has(status)) throw new Error(`Unknown result status: ${status}`);
   if (status === 'tie') return TIE_COLOR;
   if (status === 'empty') return EMPTY_STYLE;
-  return getSide(matchup, status).shades[getShadeIndex(marginPercent)];
+  const shades = getSide(matchup, status).shades;
+  const margin = Math.max(0, Math.min(100, Number(marginPercent) || 0));
+  const upper = COLOR_MARGIN_STOPS.findIndex(stop => stop >= margin);
+  if (upper === 0) return shades[0];
+  const lower = upper - 1;
+  const fraction = (margin - COLOR_MARGIN_STOPS[lower]) / (COLOR_MARGIN_STOPS[upper] - COLOR_MARGIN_STOPS[lower]);
+  const from = channels(shades[lower]);
+  const to = channels(shades[upper]);
+  return '#' + from.map((value, i) => Math.round(value + (to[i] - value) * fraction).toString(16).padStart(2, '0')).join('');
+}
+
+// Keep district numbers readable against the actual interpolated color.
+export function getResultTextColor(status, marginPercent, matchup) {
+  const fill = getResultColor(status, marginPercent, matchup);
+  const ink = '#1d2433';
+  if (fill === EMPTY_STYLE) return ink;
+  const luminance = hex => channels(hex).reduce((sum, value, i) => {
+    const c = value / 255;
+    return sum + [0.2126, 0.7152, 0.0722][i] * (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+  }, 0);
+  const background = luminance(fill), dark = luminance(ink);
+  const darkContrast = (Math.max(background, dark) + 0.05) / (Math.min(background, dark) + 0.05);
+  return 1.05 / (background + 0.05) > darkContrast ? '#ffffff' : ink;
 }
 
 export function getResult(sideAVoters, sideBVoters) {

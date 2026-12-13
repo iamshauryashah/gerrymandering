@@ -430,8 +430,7 @@ button:focus-visible,
 .legend-rows dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
 .control-count { font-weight: 700; }
 
-.legend-shades { display: flex; gap: 2px; }
-.legend-shades span { width: 16px; height: 14px; border-radius: 2px; }
+.legend-shades { display: inline-block; flex: none; width: 88px; height: 14px; border-radius: 3px; }
 .legend-note { margin: 0.6rem 0 0; color: var(--muted); font-size: 0.8rem; }
 
 /* Beside the map the three summary blocks keep their content but use tighter spacing, so more of them fit (feature 012). */
@@ -448,7 +447,7 @@ button:focus-visible,
 .is-docked .legend-rows { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px 10px; font-size: 0.82rem; }
 .is-docked .legend-rows dt { display: flex; align-items: center; gap: 6px; }
 .is-docked .legend-rows dt > .swatch { justify-self: auto; }
-.is-docked .legend-shades span { width: 14px; height: 12px; }
+.is-docked .legend-shades { width: 58px; height: 12px; }
 .is-docked .swatch { width: 15px; height: 15px; }
 .is-docked .legend-note { margin: 4px 0 0; font-size: 0.72rem; line-height: 1.25; }
 
