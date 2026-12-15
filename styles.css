@@ -29,6 +29,10 @@ h1 {
 
 h2 { margin: 0 0 0.5rem; font-size: 1.1rem; }
 
+.github-source { margin: 0 0 2px; text-align: center; font-size: 0.8rem; line-height: 1.25; color: var(--accent); }
+.github-source a { color: inherit; text-underline-offset: 2px; }
+.github-source a:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
 .state-caption { margin: 0 0 0.5rem; text-align: center; color: var(--muted); }
 .state-caption a { color: inherit; }
 
@@ -148,7 +152,7 @@ button:focus-visible,
       --dock: column;
       --screen: 100vh;
       grid-template-columns: minmax(0, 1fr) minmax(430px, 476px);
-      grid-template-rows: 48px calc(var(--screen) - 140px) 52px;
+      grid-template-rows: 64px calc(var(--screen) - 156px) 52px;
       grid-auto-rows: auto;
       gap: 8px;
       max-width: none;
@@ -166,6 +170,7 @@ button:focus-visible,
     .app:not(.is-building) .top-bar { flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; }
     .app:not(.is-building) .app-header { min-width: 0; }
     .app:not(.is-building) h1 { margin: 0; text-align: left; font-size: 1.25rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .app:not(.is-building) .github-source { margin: 0; text-align: left; font-size: 0.75rem; }
     .app:not(.is-building) .state-caption { margin: 0; text-align: left; font-size: 0.8rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .app:not(.is-building) .toolbar { flex-wrap: nowrap; margin: 0; }
     .app:not(.is-building) .matchup-toggle,
