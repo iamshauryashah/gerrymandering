@@ -32,12 +32,13 @@ async function readBody(request) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    const denied = await pageAccess(request,env);
-    if(denied)return denied;
-    // The legacy domain cannot share first-party login cookies with the platform.
+    // Redirect legacy hosts before authorization: their cookies cannot carry
+    // our canonical Shaurya's Websites login session across registrable domains.
     if (url.hostname === 'gerry.shauryaswebsite.com') {
       return Response.redirect(CANONICAL + url.pathname + url.search, 308);
     }
+    const denied = await pageAccess(request,env);
+    if(denied)return denied;
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
     if (!/^\/api\/maps(?:\/[a-f0-9-]{36})?$/.test(url.pathname)) return error('Not found.', 404);
     if (!['GET', 'POST', 'DELETE'].includes(request.method)) return error('Method not allowed.', 405);
