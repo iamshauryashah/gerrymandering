@@ -1,3 +1,4 @@
+import { pageAccess } from './page-access.js';
 import { MAX_SAVE_BYTES, validateMap } from '../src/map-save.js';
 
 const CANONICAL = 'https://gerry.shauryaswebsites.com';
@@ -31,6 +32,8 @@ async function readBody(request) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    const denied = await pageAccess(request,env);
+    if(denied)return denied;
     // The legacy domain cannot share first-party login cookies with the platform.
     if (url.hostname === 'gerry.shauryaswebsite.com') {
       return Response.redirect(CANONICAL + url.pathname + url.search, 308);
