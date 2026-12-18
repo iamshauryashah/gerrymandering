@@ -135,6 +135,15 @@
           <div class="map-cell">
             <figure class="map-frame" data-role="map-frame">
               <select class="map-focus" data-role="map-focus" aria-label="Map view" hidden></select>
+              <div class="map-zoom" role="group" aria-label="Map zoom">
+                <button type="button" data-zoom="in" aria-label="Zoom in">+</button>
+                <button type="button" data-zoom="out" aria-label="Zoom out">−</button>
+                <button type="button" data-zoom="reset" aria-label="Reset zoom">1×</button>
+                <button type="button" data-zoom="up" aria-label="Pan up">↑</button>
+                <button type="button" data-zoom="left" aria-label="Pan left">←</button>
+                <button type="button" data-zoom="right" aria-label="Pan right">→</button>
+                <button type="button" data-zoom="down" aria-label="Pan down">↓</button>
+              </div>
               <svg class="state-map" data-role="map" viewBox="0 0 800 600" role="group" aria-label="Generated state map"></svg>
             </figure>
           </div>
@@ -180,7 +189,7 @@
         <section aria-labelledby="help-colors">
           <h3 id="help-colors">Read the colors</h3>
           <p>Colors show which side leads and change smoothly with the exact vote margin; darker shades mean a larger lead. Gray means a tie. A district uses its combined result, while unassigned precincts show their own results with dots. Hover over or tab to a district to inspect its precinct colors and voter details.</p>
-          <p>The matchup button switches the party names and colors. It doesn't change anyone's votes. Votes are simulated, and election results come from the simulated voter counts.</p>
+          <p>The matchup button switches the party names and colors. It doesn't change anyone's votes. Local votes are simulated.</p>
         </section>
         <section aria-labelledby="help-swing">
           <h3 id="help-swing">Try an election swing</h3>
@@ -189,7 +198,7 @@
         <section aria-labelledby="help-build">
           <h3 id="help-build">Build a state or start fresh</h3>
           <p><strong>Build a state</strong> lets you place cities, select a city to set its population, and adjust the statewide voter share and city lean. Click <strong>Use this state</strong> when ready. Cities create smaller, denser precincts; districts start empty for you to draw. Cancel returns to your previous map.</p>
-          <p>Choose Illinois or Georgia under <strong>Real state maps</strong>. Each uses real Census voting district boundaries grouped into playable areas, with simulated turnout and votes. Use the map view menu to zoom into a city. Start with empty districts and draw your own plan.</p>
+          <p>Choose Illinois or Georgia under <strong>Real state maps</strong>. Each uses real Census voting district boundaries grouped into playable areas, with statewide totals from the 2024 presidential election. Shares use only Harris and Trump votes. Local results are simulated. Use + and − to zoom, the arrows to move around, and the zoom level button to reset. Start with empty districts and draw your own plan.</p>
           <p><strong>New map</strong> generates another fictional state. It asks before discarding a drawn district plan. A map link recreates the starting map; use Save map to keep your drawn districts too.</p>
         </section>
         <section aria-labelledby="help-save">

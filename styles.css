@@ -635,3 +635,35 @@ button:focus-visible,
   .help-heading { padding: 12px 14px; }
   .help-body { padding: 4px 14px 16px; }
 }
+
+.map-zoom {
+  position: absolute;
+  z-index: 1;
+  top: 12px;
+  right: 12px;
+  display: grid;
+  gap: 3px;
+}
+.map-zoom button {
+  width: 38px;
+  height: 36px;
+  border: 1px solid var(--muted);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--ink);
+  font-size: 1.15rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.map-zoom button:hover { background: var(--accent-soft); }
+.map-zoom button:disabled { opacity: .6; cursor: default; }
+.map-zoom [data-zoom="reset"] { font-size: .85rem; }
+.state-map.is-map-zoomed .map-places { font-size: calc(15px / var(--zoom)); }
+.state-map.is-map-zoomed .map-places text { stroke-width: calc(4px / var(--zoom)); }
+.is-map-zoomed .precinct, .is-map-zoomed .district-border,
+.is-map-zoomed .state-outline { vector-effect: non-scaling-stroke; }
+@media (max-width: 620px) {
+  .map-frame:has(.map-zoom) { padding-bottom: 48px; }
+  .map-zoom { inset: auto 0 5px; display: flex; justify-content: center; }
+  .map-zoom button { width: min(38px, 12%); }
+}

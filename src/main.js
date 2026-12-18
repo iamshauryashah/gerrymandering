@@ -759,7 +759,9 @@ export function createApp(root, {
       mapView.focusMap(null);
     }
     if (elements.notice) {
-      if (state.geographic) {
+      if (state.electionYear === 2024) {
+        elements.notice.textContent = 'The starting statewide totals use 2024 Harris and Trump votes from the FEC. Local votes are modeled across grouped 2020 Census voting districts.';
+      } else if (state.geographic) {
         elements.notice.textContent = '2020 U.S. Census voting districts are simplified and grouped for play. Simulated turnout is based on Census population. Vote preferences are simulated.';
       } else if (presetId) {
         elements.notice.textContent = 'State outline: U.S. Census Bureau (simplified). Precincts, populations, and votes are simulated.';
@@ -777,7 +779,7 @@ export function createApp(root, {
       link.href = `?seed=${encodeURIComponent(state.seed)}`;
       link.textContent = `seed ${state.seed}`;
     }
-    const label = presetId ? `${state.name} · ${state.geographic ? 'simulated votes' : 'simulated precincts and votes'}` : state.custom ? 'A custom state' : `The fictional state of ${state.name}`;
+    const label = presetId ? `${state.name} · ${state.electionYear === 2024 ? '2024 two-party baseline' : 'simulated votes'}` : state.custom ? 'A custom state' : `The fictional state of ${state.name}`;
     const units = state.geographic ? 'areas' : 'precincts';
     elements.caption.replaceChildren(document.createTextNode(`${label} · ${state.precincts.length} ${units} · ${state.districtCount} districts · `), link);
   }

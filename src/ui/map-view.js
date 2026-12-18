@@ -113,7 +113,7 @@ export function createMapView(svg, { onPrecinctEnter, onPrecinctMove, onPrecinct
   function badgeScale() {
     const width = svg.clientWidth || 800;
     const scale = Math.min(2.2, Math.max(1, 10 / (BADGE_RADIUS * (width / 800))));
-    return svg.classList.contains('is-map-zoomed') ? scale / 4 : scale;
+    return scale / zoom;
   }
 
   if (typeof ResizeObserver !== 'undefined') {
@@ -124,16 +124,52 @@ export function createMapView(svg, { onPrecinctEnter, onPrecinctMove, onPrecinct
     }).observe(svg);
   }
 
+  let zoom = 1;
+  const controls = svg.closest('.map-frame')?.querySelector('.map-zoom');
+
   function focusMap(place) {
-    const width = MAP_WIDTH / 4;
-    const height = MAP_HEIGHT / 4;
-    const clamp = (value, max) => Math.max(0, Math.min(max, value));
-    const box = place
-      ? [clamp(place[1] - width / 2, MAP_WIDTH - width), clamp(place[2] - height / 2, MAP_HEIGHT - height), width, height]
-      : [0, 0, MAP_WIDTH, MAP_HEIGHT];
-    svg.setAttribute('viewBox', box.join(' '));
-    svg.classList.toggle('is-map-zoomed', Boolean(place));
-    const patternScale = place ? 0.25 : 1;
+    setView(place ? 4 : 1, place?.[1] ?? MAP_WIDTH / 2, place?.[2] ?? MAP_HEIGHT / 2);
+  }
+
+  controls?.addEventListener('click', event => {
+    const action = event.target.dataset.zoom;
+    if (!action || stroking) return;
+    const box = svg.viewBox.baseVal;
+    const dx = action === 'left' ? -0.3 : action === 'right' ? 0.3 : 0;
+    const dy = action === 'up' ? -0.3 : action === 'down' ? 0.3 : 0;
+    const level = { in: zoom * 2, out: zoom / 2, reset: 1 }[action] ?? zoom;
+    setView(level, box.x + box.width * (0.5 + dx), box.y + box.height * (0.5 + dy));
+    const picker = svg.closest('.map-frame').querySelector('.map-focus');
+    if (picker && picker.options.length) {
+      if (zoom > 1 && !picker.querySelector('[value="manual"]')) {
+        const manual = new Option('Custom view', 'manual');
+        manual.disabled = true;
+        picker.add(manual);
+      }
+      picker.value = zoom === 1 ? '' : 'manual';
+    }
+  });
+
+  function setView(level, centerX, centerY) {
+    zoom = Math.max(1, Math.min(16, level));
+    const width = MAP_WIDTH / zoom;
+    const height = MAP_HEIGHT / zoom;
+    const x = Math.max(0, Math.min(MAP_WIDTH - width, centerX - width / 2));
+    const y = Math.max(0, Math.min(MAP_HEIGHT - height, centerY - height / 2));
+    svg.setAttribute('viewBox', [x, y, width, height].join(' '));
+    svg.classList.toggle('is-map-zoomed', zoom > 1);
+    svg.style.setProperty('--zoom', zoom);
+    if (controls) {
+      const disabled = { in: zoom === 16, out: zoom === 1, reset: zoom === 1,
+        left: x === 0, right: x + width >= MAP_WIDTH, up: y === 0, down: y + height >= MAP_HEIGHT };
+      for (const button of controls.querySelectorAll('button')) {
+        const action = button.dataset.zoom;
+        button.disabled = disabled[action];
+        if (action === 'reset') button.textContent = `${zoom}×`;
+        button.hidden = zoom === 1 && ['left', 'right', 'up', 'down'].includes(action);
+      }
+    }
+    const patternScale = 1 / zoom;
     layers?.dots.setAttribute('patternTransform', `scale(${patternScale})`);
     layers?.hatch.setAttribute('patternTransform', `rotate(45) scale(${patternScale})`);
     if (lastRender) renderDistricts(lastRender.matchup, lastRender.editingDistrict);
