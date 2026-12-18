@@ -3,9 +3,10 @@ this is readme for gerry the salmander
 ## Real state maps
 
 The Illinois and Georgia presets group neighboring 2020 Census voting districts
-within counties. They use the 2020 Census population distribution to simulate
-turnout, with modeled vote preferences and turnout adjustments that make balanced
-plans possible. Boundary details are simplified for the game view. Small areas
+within counties. They use [2024 county returns](https://github.com/tonmcg/US_County_Level_Election_Results_08-24)
+for Harris and Trump. Each candidate’s county total is allocated across playable
+areas by 2020 Census population using largest remainders. These estimates
+preserve county and statewide counts. Boundary details are simplified for the game view. Small areas
 separated by water are linked to a nearby region for play.
 
 Source files are from the U.S. Census Bureau:

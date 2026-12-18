@@ -1,17 +1,13 @@
 import { createRandom } from './random.js';
 import { sampleRegionGrid } from './geometry.js';
-import { assembleState, buildReferencePlan, classifyDensity, splitVoters } from './state-generator.js';
+import { assembleState, buildReferencePlan, classifyDensity } from './state-generator.js';
 import illinois from './preset-data/illinois.js';
 import georgia from './preset-data/georgia.js';
 
 const PRESET_STATES = Object.freeze({ illinois, georgia });
 const precinctId = index => `p${index + 1}`;
 
-// FEC official 2024 presidential results, https://www.fec.gov/resources/cms-content/documents/2024presgeresults.pdf
-const election = {
-  illinois: { harris: 3062863, trump: 2449079 },
-  georgia: { harris: 2548017, trump: 2663117 },
-};
+import { countyVotes } from './preset-data/county-votes.js';
 
 // Allocate rounding differences by largest remainder, keeping the statewide count exact.
 function distribute(weights, target) {
@@ -29,22 +25,15 @@ export function isPresetState(id) {
   return Object.hasOwn(PRESET_STATES, id);
 }
 
-// Find a playable plan while keeping simulated turnout close to the Census population distribution.
-function referenceFor(random, points, neighbors, raw, districtCount) {
-  let best = null;
-  let smallestSpread = Infinity;
+// Check playability without changing any county vote totals.
+function referenceFor(random, points, neighbors, totals, districtCount) {
   for (let i = 0; i < 24; i += 1) {
-    const reference = buildReferencePlan(random, points, neighbors, raw, districtCount);
+    const reference = buildReferencePlan(random, points, neighbors, totals, districtCount);
     if (!reference) continue;
     const spread = Math.max(...reference.factors) / Math.min(...reference.factors);
-    if (spread < smallestSpread) {
-      best = reference;
-      smallestSpread = spread;
-    }
-    if (spread < 1.09) break;
+    if (spread < 1.09) return reference;
   }
-  if (!best) throw new Error('Could not balance the geographic preset');
-  return { ...best, adjustTurnout: smallestSpread >= 1.09 };
+  throw new Error('Could not balance the geographic preset');
 }
 
 export function generatePresetState(id) {
@@ -54,19 +43,23 @@ export function generatePresetState(id) {
   const random = createRandom(seed);
   const points = regions.map(([, , , center]) => center);
   const neighbors = regions.map(([, , , , adjacent]) => adjacent);
-  const raw = regions.map(([, population]) => Math.max(1, Math.round(population / 2)));
-  const reference = referenceFor(random, points, neighbors, raw, districtCount);
-  const weights = reference.adjustTurnout
-    ? raw.map((total, i) => Math.max(1, Math.round(total * reference.factors[reference.plan[i]])))
-    : raw;
-  const { harris, trump } = election[id];
-  const statewideShareA = harris / (harris + trump);
-  const totals = distribute(weights, harris + trump);
+  const totals = Array(regions.length).fill(0);
+  const sideA = Array(regions.length).fill(0);
+  for (const [county, [harris, trump]] of Object.entries(countyVotes[id])) {
+    const indices = counties.flatMap((code, index) => code === county ? [index] : []);
+    const weights = indices.map(i => regions[i][1]);
+    const democrats = distribute(weights, harris);
+    const republicans = distribute(weights, trump);
+    indices.forEach((index, j) => {
+      sideA[index] = democrats[j];
+      totals[index] = democrats[j] + republicans[j];
+    });
+  }
+  const statewideShareA = sideA.reduce((a, b) => a + b) / totals.reduce((a, b) => a + b);
+  const reference = referenceFor(random, points, neighbors, totals, districtCount);
   const density = regions.map(([, , area], i) => totals[i] / (area * squareMilesPerPixel));
   const medianDensity = [...density].sort((a, b) => a - b)[Math.floor(density.length / 2)];
   const densityIndex = density.map(value => value / medianDensity);
-  const model = splitVoters({ outline: outline[0], points, totals, densityIndex }, random, { target: statewideShareA });
-  const sideA = distribute(model.sideA, harris);
   const precincts = regions.map(([regionName, , area, center, adjacent, rings], i) => ({
     id: precinctId(i),
     index: i,
@@ -94,6 +87,7 @@ export function generatePresetState(id) {
     preset: id,
     geographic: true,
     electionYear: 2024,
+    countyResults: true,
     outlineRings: outline.slice(1),
     places,
   };
