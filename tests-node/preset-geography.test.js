@@ -1,0 +1,41 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { applyPrecinctEdit, getPlanStatus, summarizeDistricts } from '../src/districts.js';
+import { sampleRegionGrid } from '../src/geometry.js';
+import { captureMap, MAX_SAVE_BYTES, restoreMap } from '../src/map-save.js';
+import { MATCHUPS } from '../src/matchups.js';
+import { generatePresetState } from '../src/preset-state.js';
+
+test('a geographic region owns cells on its mainland and island, but not inside a hole', () => {
+  const mainland = [[0, 0], [10, 0], [10, 10], [0, 10]];
+  const hole = [[4, 4], [6, 4], [6, 6], [4, 6]];
+  const island = [[12, 2], [16, 2], [16, 6], [12, 6]];
+  const grid = sampleRegionGrid([[mainland, hole, island]], 2);
+  assert.equal(grid.owner[0], 0);
+  assert.equal(grid.owner[2 * grid.cols + 2], -1);
+  assert.equal(grid.owner[2 * grid.cols + 6], 0);
+});
+
+for (const [id, districtCount, city] of [['illinois', 17, 'Chicago'], ['georgia', 14, 'Atlanta']]) {
+  test(`${id} Census geography can be edited, balanced, and saved`, () => {
+    const state = generatePresetState(id);
+    assert.equal(state.districtCount, districtCount);
+    assert.ok(state.geographic);
+    assert.ok(state.places.some(([name]) => name === city));
+    assert.ok(Object.values(state.assignments).every(district => district === null));
+
+    const completed = { ...state, assignments: state.referencePlan };
+    completed.districts = summarizeDistricts(completed);
+    assert.ok(getPlanStatus(completed).valid);
+
+    const precinct = state.precincts.find(region => region.extraRings.length);
+    assert.ok(precinct, 'multipart geography');
+    const { state: drawn, edit } = applyPrecinctEdit(state, precinct.id, 1);
+    assert.ok(edit.allowed);
+    const saved = JSON.stringify(captureMap(drawn, state.precincts, 2, MATCHUPS[0].id));
+    assert.ok(Buffer.byteLength(saved) < MAX_SAVE_BYTES);
+    const restored = restoreMap(JSON.parse(saved));
+    assert.deepEqual(restored.state.precinctsById.get(precinct.id).extraRings, precinct.extraRings);
+    assert.equal(restored.state.assignments[precinct.id], 1);
+  });
+}

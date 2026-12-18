@@ -307,7 +307,7 @@ function improveBalance(plan, neighbors, raw, totals) {
 }
 
 // A hidden plan that proves this map can be split into connected, balanced districts.
-function buildReferencePlan(random, points, neighbors, raw, districtCount) {
+export function buildReferencePlan(random, points, neighbors, raw, districtCount) {
   const plan = new Int16Array(points.length).fill(-1);
   const starts = farthestStarts(random, points, districtCount);
   const totals = Array.from({ length: districtCount }, () => 0);

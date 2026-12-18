@@ -165,6 +165,28 @@ export function sampleGrid(outline, points, cellSize, width = MAP_WIDTH, height 
   return { cellSize, cols, rows, owner };
 }
 
+// A geographic region can have holes and islands. Use the same even-odd rule as the SVG.
+export function sampleRegionGrid(regions, cellSize) {
+  const cols = Math.ceil(MAP_WIDTH / cellSize);
+  const rows = Math.ceil(MAP_HEIGHT / cellSize);
+  const owner = new Int16Array(cols * rows).fill(-1);
+  regions.forEach((rings, index) => {
+    const ys = rings.flatMap(ring => ring.map(([, y]) => y));
+    const firstRow = Math.max(0, Math.ceil(Math.min(...ys) / cellSize - 0.5));
+    const lastRow = Math.min(rows, Math.ceil(Math.max(...ys) / cellSize - 0.5));
+    for (let row = firstRow; row < lastRow; row += 1) {
+      const y = (row + 0.5) * cellSize;
+      const xs = rings.flatMap(ring => scanlineCrossings(ring, y)).sort((a, b) => a - b);
+      for (let i = 0; i + 1 < xs.length; i += 2) {
+        const firstCol = Math.max(0, Math.ceil(xs[i] / cellSize - 0.5));
+        const lastCol = Math.min(cols, Math.ceil(xs[i + 1] / cellSize - 0.5));
+        if (firstCol < lastCol) owner.fill(index, row * cols + firstCol, row * cols + lastCol);
+      }
+    }
+  });
+  return { cellSize, cols, rows, owner };
+}
+
 function scanlineCrossings(polygon, y) {
   const xs = [];
   for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i, i += 1) {

@@ -8,6 +8,9 @@ const record = (v) => v && typeof v === 'object' && !Array.isArray(v);
 const point = (v) => Array.isArray(v) && v.length === 2 && v.every(n => Number.isFinite(n) && Math.abs(n) <= 10000);
 const polygon = (v, max = 1000) => Array.isArray(v) && v.length >= 3 && v.length <= max && v.every(point);
 
+const rings = (v, maxRings, maxPoints) => Array.isArray(v) && v.length <= maxRings
+  && v.every(ring => polygon(ring, maxPoints));
+
 // Store the original voters and complete geometry, not just a regeneratable seed.
 // Derived lookup tables and district results are rebuilt when the save opens.
 export function captureMap(state, baseline, swing, matchup) {
@@ -28,13 +31,17 @@ export function validateMap(snapshot) {
   const m = snapshot.map;
   if (typeof m.seed !== 'string' || !m.seed || m.seed.length > 300 || typeof m.name !== 'string' || m.name.length > 100) fail();
   if (m.width !== 800 || m.height !== 600 || !integer(m.districtCount, 1, 50) || !polygon(m.outline)) fail();
+  if (m.geographic !== undefined && m.geographic !== true) fail();
+  if (m.geographic && (!rings(m.outlineRings, 100, 1000) || !Array.isArray(m.places) || m.places.length > 20
+    || !m.places.every(p => Array.isArray(p) && p.length === 3 && typeof p[0] === 'string' && p[0].length <= 100 && point(p.slice(1))))) fail();
   if (!Array.isArray(m.precincts) || !integer(m.precincts.length, 1, 1500) || !record(m.assignments)) fail();
   const ids = new Set(m.precincts.map(p => p.id));
   if (ids.size !== m.precincts.length) fail();
   let total = 0;
   for (const [i, p] of m.precincts.entries()) {
     if (typeof p.id !== 'string' || !/^[a-zA-Z0-9_-]{1,50}$/.test(p.id) || p.index !== i) fail();
-    if (typeof p.name !== 'string' || p.name.length > 100 || !polygon(p.polygon, 100) || !point(p.center) || !point(p.seedPoint)) fail();
+    if (typeof p.name !== 'string' || p.name.length > 100 || !polygon(p.polygon, m.geographic ? 500 : 100) || !point(p.center) || !point(p.seedPoint)) fail();
+    if (m.geographic && (!rings(p.extraRings, 50, 500) || typeof p.county !== 'string' || !/^\d{3}$/.test(p.county))) fail();
     if (!Number.isFinite(p.area) || p.area <= 0 || !Number.isFinite(p.density) || !Number.isFinite(p.densityIndex)) fail();
     if (!['urban', 'suburban', 'rural'].includes(p.type)) fail();
     if (!integer(p.totalVoters, 1, 1000000000) || !integer(p.sideAVoters, 0, p.totalVoters) || p.sideBVoters !== p.totalVoters - p.sideAVoters) fail();

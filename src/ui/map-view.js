@@ -10,7 +10,33 @@ function svgEl(tag, attributes = {}) {
   return node;
 }
 
+const ringsPath = (primary, extra = []) => [primary, ...extra].map(pathFromPolygon).join('');
+const precinctPath = precinct => ringsPath(precinct.polygon, precinct.extraRings);
+
+function geographicEdges(precincts) {
+  const seen = new Map();
+  const edges = [];
+  for (const precinct of precincts) {
+    for (const ring of [precinct.polygon, ...precinct.extraRings]) {
+      ring.forEach((start, index) => {
+        const end = ring[(index + 1) % ring.length];
+        const a = start.join(',');
+        const b = end.join(',');
+        const key = a < b ? `${a}|${b}` : `${b}|${a}`;
+        const other = seen.get(key);
+        if (!other) {
+          seen.set(key, precinct);
+        } else if (precinct.neighbors.includes(other.id)) {
+          edges.push({ a: other.id, b: precinct.id, segment: [start, end], countyLine: other.county !== precinct.county });
+        }
+      });
+    }
+  }
+  return edges;
+}
+
 function precomputeEdges(state) {
+  if (state.geographic) return geographicEdges(state.precincts);
   const edges = [];
   for (const precinct of state.precincts) {
     for (const neighborId of precinct.neighbors) {
@@ -86,7 +112,8 @@ export function createMapView(svg, { onPrecinctEnter, onPrecinctMove, onPrecinct
   // Enlarges badges on small screens so district numbers stay readable (at least ~10 px radius on screen).
   function badgeScale() {
     const width = svg.clientWidth || 800;
-    return Math.min(2.2, Math.max(1, 10 / (BADGE_RADIUS * (width / 800))));
+    const scale = Math.min(2.2, Math.max(1, 10 / (BADGE_RADIUS * (width / 800))));
+    return svg.classList.contains('is-map-zoomed') ? scale / 4 : scale;
   }
 
   if (typeof ResizeObserver !== 'undefined') {
@@ -97,11 +124,23 @@ export function createMapView(svg, { onPrecinctEnter, onPrecinctMove, onPrecinct
     }).observe(svg);
   }
 
+  function focusMap(place) {
+    const width = MAP_WIDTH / 4;
+    const height = MAP_HEIGHT / 4;
+    const clamp = (value, max) => Math.max(0, Math.min(max, value));
+    const box = place
+      ? [clamp(place[1] - width / 2, MAP_WIDTH - width), clamp(place[2] - height / 2, MAP_HEIGHT - height), width, height]
+      : [0, 0, MAP_WIDTH, MAP_HEIGHT];
+    svg.setAttribute('viewBox', box.join(' '));
+    svg.classList.toggle('is-map-zoomed', Boolean(place));
+    if (lastRender) renderDistricts(lastRender.matchup, lastRender.editingDistrict);
+  }
+
   function setupLayers() {
     svg.replaceChildren();
     const defs = svgEl('defs');
     const clip = svgEl('clipPath', { id: 'state-clip' });
-    clip.append(svgEl('path', { 'data-role': 'clip-outline' }));
+    clip.append(svgEl('path', { 'data-role': 'clip-outline', 'clip-rule': 'evenodd' }));
     const hatch = svgEl('pattern', { id: 'selected-hatch', width: 8, height: 8, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(45)' });
     hatch.append(svgEl('rect', { width: 3, height: 8, fill: '#ffffff', 'fill-opacity': 0.45 }));
     const dots = svgEl('pattern', { id: 'unassigned-dots', width: 6, height: 6, patternUnits: 'userSpaceOnUse' });
@@ -120,8 +159,10 @@ export function createMapView(svg, { onPrecinctEnter, onPrecinctMove, onPrecinct
     cursorLayer.append(svgEl('path', { d: 'M-14,0H14M0,-14V14', class: 'cursor-cross' }), svgEl('circle', { r: 6, class: 'cursor-ring' }));
     const brushLayer = svgEl('g', { class: 'brush', 'aria-hidden': 'true', 'pointer-events': 'none', 'data-role': 'brush' });
     brushLayer.append(svgEl('circle', { class: 'brush-circle', 'data-role': 'brush-circle', 'data-mode': brush.mode, r: brush.radius, cx: 0, cy: 0, style: 'display: none' }));
-    svg.append(defs, precincts, unassigned, selected, borders, selectedBorders, outline, highlight, badges, cityLayer, cursorLayer, brushLayer);
-    layers = { clip: clip.firstChild, precincts, unassigned, selected, borders, selectedBorders, outline, highlight, badges, cities: cityLayer, cursor: cursorLayer, brush: brushLayer, brushCircle: brushLayer.firstChild };
+    const counties = svgEl('path', { class: 'county-lines', 'aria-hidden': 'true' });
+    const places = svgEl('g', { class: 'map-places', 'aria-hidden': 'true' });
+    svg.append(defs, precincts, unassigned, selected, counties, borders, selectedBorders, outline, highlight, places, badges, cityLayer, cursorLayer, brushLayer);
+    layers = { clip: clip.firstChild, precincts, unassigned, selected, counties, borders, selectedBorders, outline, highlight, places, badges, cities: cityLayer, cursor: cursorLayer, brush: brushLayer, brushCircle: brushLayer.firstChild };
   }
 
   // Map coordinates of a pointer event, whatever size the map is drawn at.
@@ -209,7 +250,7 @@ export function createMapView(svg, { onPrecinctEnter, onPrecinctMove, onPrecinct
       layers.highlight.setAttribute('d', '');
       return;
     }
-    layers.highlight.setAttribute('d', pathFromPolygon(state.precinctsById.get(precinctId).polygon));
+    layers.highlight.setAttribute('d', precinctPath(state.precinctsById.get(precinctId)));
   }
 
   function districtOf(precinctId) {
@@ -472,7 +513,7 @@ export function createMapView(svg, { onPrecinctEnter, onPrecinctMove, onPrecinct
     layers.borders.setAttribute('d', segmentsPath(borderSegments));
     layers.selectedBorders.setAttribute('d', segmentsPath(selectedSegments));
     layers.selected.setAttribute('d', editingDistrict
-      ? state.precincts.filter((c) => assignments[c.id] === editingDistrict).map((c) => pathFromPolygon(c.polygon)).join('')
+      ? state.precincts.filter((c) => assignments[c.id] === editingDistrict).map(precinctPath).join('')
       : '');
 
     const unassignedPaths = [];
@@ -483,7 +524,7 @@ export function createMapView(svg, { onPrecinctEnter, onPrecinctMove, onPrecinct
       path.setAttribute('aria-label', number === null ? `${precinct.name}, No district` : `${precinct.name}, District ${number}`);
       path.classList.toggle('in-selected', number !== null && editingDistrict === number);
       path.classList.toggle('unassigned', number === null);
-      if (number === null) unassignedPaths.push(pathFromPolygon(precinct.polygon));
+      if (number === null) unassignedPaths.push(precinctPath(precinct));
     }
     layers.unassigned.setAttribute('d', unassignedPaths.join(''));
 
@@ -517,16 +558,26 @@ export function createMapView(svg, { onPrecinctEnter, onPrecinctMove, onPrecinct
       const fresh = !state || !sameLayout;
       state = nextState;
       if (!fresh) return;
+      lastRender = null;
+      focusMap(null);
+      svg.classList.toggle('is-geographic', Boolean(state.geographic));
       setupLayers();
       edges = precomputeEdges(state);
-      const outlinePath = pathFromPolygon(state.outline);
+      layers.counties.setAttribute('d', segmentsPath(edges.filter(edge => edge.countyLine).map(edge => edge.segment)));
+      for (const [name, x, y] of state.places ?? []) {
+        const label = svgEl('text', { x, y, 'text-anchor': 'middle' });
+        label.textContent = name;
+        layers.places.append(label);
+      }
+      const outlinePath = ringsPath(state.outline, state.outlineRings);
       layers.clip.setAttribute('d', outlinePath);
       layers.outline.setAttribute('d', outlinePath);
       precinctPaths = new Map();
       for (const precinct of state.precincts) {
         const path = svgEl('path', {
           class: 'precinct',
-          d: pathFromPolygon(precinct.polygon),
+          d: precinctPath(precinct),
+          'fill-rule': 'evenodd',
           tabindex: '-1',
           role: 'button',
           'data-precinct-id': precinct.id,
@@ -542,6 +593,7 @@ export function createMapView(svg, { onPrecinctEnter, onPrecinctMove, onPrecinct
       applyMode();
       renderCities();
     },
+    focusMap,
     setMode(nextMode) {
       mode = nextMode === 'build' ? 'build' : 'view';
       applyMode();

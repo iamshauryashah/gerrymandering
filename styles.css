@@ -220,7 +220,9 @@ button:focus-visible,
   box-shadow: 0 1px 3px rgb(0 0 0 / 0.12);
 }
 
-.map-frame { padding: 8px; }
+.map-frame { position: relative; padding: 8px; }
+.map-focus { position: absolute; z-index: 1; top: 12px; left: 12px; max-width: calc(100% - 24px); padding: 6px 10px; border: 1px solid var(--muted); border-radius: 8px; background: var(--card); color: var(--ink); font: inherit; font-size: .85rem; }
+.map-focus:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .state-map { display: block; width: 100%; height: auto; }
 
 .precinct {
@@ -229,6 +231,19 @@ button:focus-visible,
   cursor: pointer;
   transition: opacity 0.15s ease;
 }
+.is-geographic .precinct,
+.is-geographic .state-outline,
+.is-geographic .precinct-highlight,
+.is-geographic .district-border,
+.county-lines { vector-effect: non-scaling-stroke; }
+.is-geographic .precinct { stroke-width: 0.55; }
+.is-geographic .unassigned-overlay,
+.is-geographic .selected-district { fill-rule: evenodd; }
+.county-lines { fill: none; stroke: var(--ink); stroke-width: 1.2; opacity: 0.65; pointer-events: none; }
+.map-places { pointer-events: none; font: 700 12px system-ui, sans-serif; fill: var(--ink); }
+.map-places text { paint-order: stroke; stroke: #fff; stroke-width: 3px; stroke-linejoin: round; }
+.is-map-zoomed .map-places { font-size: 4.5px; }
+.is-map-zoomed .map-places text { stroke-width: 1.2px; }
 .precinct:focus { outline: none; }
 .is-editing .precinct { cursor: copy; }
 .precinct.dimmed { opacity: 0.4; }

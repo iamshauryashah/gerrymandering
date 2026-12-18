@@ -134,6 +134,7 @@
 
           <div class="map-cell">
             <figure class="map-frame" data-role="map-frame">
+              <select class="map-focus" data-role="map-focus" aria-label="Map view" hidden></select>
               <svg class="state-map" data-role="map" viewBox="0 0 800 600" role="group" aria-label="Generated state map"></svg>
             </figure>
           </div>
@@ -188,7 +189,7 @@
         <section aria-labelledby="help-build">
           <h3 id="help-build">Build a state or start fresh</h3>
           <p><strong>Build a state</strong> lets you place cities, select a city to set its population, and adjust the statewide voter share and city lean. Click <strong>Use this state</strong> when ready. Cities create smaller, denser precincts; districts start empty for you to draw. Cancel returns to your previous map.</p>
-          <p>Choose Illinois or Georgia under <strong>Real state maps</strong>. Each uses a simplified U.S. Census Bureau outline and the state's number of U.S. House seats. Precincts and voters are simulated. Start with empty districts and draw your own plan.</p>
+          <p>Choose Illinois or Georgia under <strong>Real state maps</strong>. Each uses real Census voting district boundaries grouped into playable areas, with simulated turnout and votes. Use the map view menu to zoom into a city. Start with empty districts and draw your own plan.</p>
           <p><strong>New map</strong> generates another fictional state. It asks before discarding a drawn district plan. A map link recreates the starting map; use Save map to keep your drawn districts too.</p>
         </section>
         <section aria-labelledby="help-save">

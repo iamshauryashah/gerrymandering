@@ -51,6 +51,7 @@ export function createApp(root, {
     toggle: $('matchup-toggle'),
     newMap: $('new-map'),
     presetPicker: $('preset-picker'),
+    mapFocus: $('map-focus'),
     notice: $('notice'),
     buildState: $('build-state'),
     builder: $('builder'),
@@ -444,6 +445,7 @@ export function createApp(root, {
     }
     mapView.setCities(plan.cities, app.draft.selected);
     if (elements.notice) elements.notice.textContent = fictionalNotice;
+    if (elements.mapFocus) elements.mapFocus.hidden = true;
     elements.caption.textContent = `Building your own state · ${app.state.precincts.length} precincts · ${app.state.districtCount} districts`;
     renderAll();
   }
@@ -751,10 +753,19 @@ export function createApp(root, {
     const link = document.createElement('a');
     const presetId = isPresetState(state.preset) ? state.preset : '';
     if (elements.presetPicker) elements.presetPicker.value = presetId;
+    if (elements.mapFocus) {
+      elements.mapFocus.hidden = !state.places?.length;
+      elements.mapFocus.replaceChildren(new Option('Whole state', ''), ...(state.places ?? []).map(([name], i) => new Option(name, String(i))));
+      mapView.focusMap(null);
+    }
     if (elements.notice) {
-      elements.notice.textContent = presetId
-        ? 'State outline: U.S. Census Bureau (simplified). Precincts, populations, and votes are simulated. Districts start empty for you to draw.'
-        : fictionalNotice;
+      if (state.geographic) {
+        elements.notice.textContent = '2020 U.S. Census voting districts are simplified and grouped for play. Simulated turnout is based on Census population. Vote preferences are simulated.';
+      } else if (presetId) {
+        elements.notice.textContent = 'State outline: U.S. Census Bureau (simplified). Precincts, populations, and votes are simulated.';
+      } else {
+        elements.notice.textContent = fictionalNotice;
+      }
     }
     if (presetId) {
       link.href = `?state=${presetId}`;
@@ -766,7 +777,7 @@ export function createApp(root, {
       link.href = `?seed=${encodeURIComponent(state.seed)}`;
       link.textContent = `seed ${state.seed}`;
     }
-    const label = presetId ? `${state.name} · simulated precincts and votes` : state.custom ? 'A custom state' : `The fictional state of ${state.name}`;
+    const label = presetId ? `${state.name} · ${state.geographic ? 'Census geography, simulated votes' : 'simulated precincts and votes'}` : state.custom ? 'A custom state' : `The fictional state of ${state.name}`;
     elements.caption.replaceChildren(document.createTextNode(`${label} · ${state.precincts.length} precincts · ${state.districtCount} districts · `), link);
   }
 
@@ -783,6 +794,11 @@ export function createApp(root, {
   elements.retry?.addEventListener('click', () => load(createSeed()));
   elements.newMap?.addEventListener('click', () => newMap());
   elements.buildState?.addEventListener('click', () => startBuilder());
+  elements.mapFocus?.addEventListener('change', () => {
+    abortStroke();
+    const index = elements.mapFocus.value;
+    mapView.focusMap(index === '' ? null : app.state?.places?.[Number(index)]);
+  });
   elements.presetPicker?.addEventListener('change', () => {
     if (!loadPreset(elements.presetPicker.value)) {
       elements.presetPicker.value = app.state?.preset ?? '';
