@@ -49,9 +49,10 @@ h2 { margin: 0 0 0.5rem; font-size: 1.1rem; }
   .top-bar { padding-right: 0; padding-top: 56px; }
 }
 
-button { font: inherit; }
+button, .preset-picker { font: inherit; }
 
 button:focus-visible,
+.preset-picker:focus-visible,
 .district-row:focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 2px;
@@ -59,6 +60,7 @@ button:focus-visible,
 
 .matchup-toggle,
 .new-map-button,
+.preset-picker,
 .build-state-button,
 .help-button {
   min-height: 44px;
@@ -76,8 +78,10 @@ button:focus-visible,
 .matchup-toggle::before { content: "⇄"; }
 .matchup-toggle:hover,
 .new-map-button:hover,
+.preset-picker:hover:not(:disabled),
 .build-state-button:hover,
 .help-button:hover { background: #ece8dc; }
+.preset-picker:disabled { opacity: 0.55; cursor: default; }
 .new-map-button::before { content: "↻"; }
 .build-state-button::before { content: "✎"; }
 
@@ -176,9 +180,10 @@ button:focus-visible,
     .app:not(.is-building) .github-source { align-items: flex-start; margin: 5px 0 4px; text-align: left; }
     .app:not(.is-building) .github-source a { min-height: 36px; padding: 5px 12px; font-size: 0.9rem; }
     .app:not(.is-building) .state-caption { margin: 0; text-align: left; font-size: 0.8rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .app:not(.is-building) .toolbar { flex-wrap: nowrap; margin: 0; }
+    .app:not(.is-building) .toolbar { justify-content: flex-end; max-width: 58%; margin: 0; }
     .app:not(.is-building) .matchup-toggle,
     .app:not(.is-building) .new-map-button,
+    .app:not(.is-building) .preset-picker,
     .app:not(.is-building) .build-state-button,
     .app:not(.is-building) .help-button { min-height: 36px; padding: 0.3rem 0.9rem; }
 

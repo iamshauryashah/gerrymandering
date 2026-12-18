@@ -3,6 +3,7 @@ import { captureMap, restoreMap } from './map-save.js';
 import { createSavedMaps } from './ui/saved-maps.js';
 import { createHelp } from './ui/help.js';
 import { generateState } from './state-generator.js';
+import { generatePresetState, isPresetState } from './preset-state.js';
 import { applyPrecinctEdit, getControlTotal, getPlanStatus, reassignPrecinct, summarizeDistricts } from './districts.js';
 import { MATCHUPS } from './matchups.js';
 import { formatPrecinctDetails, formatDistrictDetails, formatNoDistrictDetails } from './formatters.js';
@@ -36,7 +37,7 @@ const BUILD_MESSAGES = {
 };
 
 export function createApp(root, {
-  seed, custom, confirm = (text) => window.confirm(text), buildState = buildCustomState, makeOutlineSeed = createSeed, makeState = generateState,
+  seed, custom, preset, confirm = (text) => window.confirm(text), buildState = buildCustomState, makeOutlineSeed = createSeed, makeState = generateState,
 } = {}) {
   const $ = (role) => root.querySelector(`[data-role="${role}"]`);
   const elements = {
@@ -49,6 +50,8 @@ export function createApp(root, {
     caption: $('state-caption'),
     toggle: $('matchup-toggle'),
     newMap: $('new-map'),
+    presetPicker: $('preset-picker'),
+    notice: $('notice'),
     buildState: $('build-state'),
     builder: $('builder'),
     brushTool: $('brush-tool'),
@@ -67,6 +70,7 @@ export function createApp(root, {
     tooltip: $('tooltip'),
   };
 
+  const fictionalNotice = elements.notice?.textContent;
   const app = {
     state: null,
     swing: 0,
@@ -439,6 +443,7 @@ export function createApp(root, {
       mapView.setState(app.state);
     }
     mapView.setCities(plan.cities, app.draft.selected);
+    if (elements.notice) elements.notice.textContent = fictionalNotice;
     elements.caption.textContent = `Building your own state · ${app.state.precincts.length} precincts · ${app.state.districtCount} districts`;
     renderAll();
   }
@@ -539,6 +544,7 @@ export function createApp(root, {
     app.draft = null;
     root.classList.remove('is-building');
     elements.builder.hidden = true;
+    if (elements.presetPicker) elements.presetPicker.disabled = false;
     builderPanel.say('');
     mapView.setMode('view');
   }
@@ -603,6 +609,10 @@ export function createApp(root, {
     tooltip.hide();
     root.classList.add('is-building');
     elements.builder.hidden = false;
+    if (elements.presetPicker) {
+      elements.presetPicker.disabled = true;
+      elements.presetPicker.value = '';
+    }
     mapView.setMode('build');
     showDraft();
     builderPanel.say(result.ok ? '' : BUILD_MESSAGES.layout);
@@ -706,27 +716,57 @@ export function createApp(root, {
     return true;
   }
 
-  // The address keeps exactly one of ?seed= and ?custom=, so a reload shows what is on screen.
+  function loadPreset(id) {
+    if (!isPresetState(id) || app.mode === 'build' || app.state?.preset === id) return false;
+    const hasWork = app.state && Object.values(app.state.assignments).some(d => d !== null);
+    if (hasWork && !confirm('Switch maps? Your unsaved districts will be lost.')) return false;
+    let state;
+    try {
+      state = generatePresetState(id);
+    } catch (error) {
+      console.error(error);
+      showEditMessage('This state map could not be loaded. Please try again.');
+      return false;
+    }
+    elements.error.hidden = true;
+    elements.layout.hidden = false;
+    showState(state);
+    setAddress('state', id);
+    return true;
+  }
+
+  // Keep a single map parameter so reloading opens the same starting map.
   function setAddress(name, value) {
     const url = new URL(window.location.href);
     url.searchParams.delete('seed');
     url.searchParams.delete('custom');
+    url.searchParams.delete('state');
     url.searchParams.set(name, value);
     window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`);
   }
 
-  // The line under the title: a seed link for random states, a code link for custom ones.
+  // The link recreates the starting map. Save map keeps the drawn districts as well.
   function renderCaption() {
     const { state } = app;
     const link = document.createElement('a');
-    if (state.custom) {
+    const presetId = isPresetState(state.preset) ? state.preset : '';
+    if (elements.presetPicker) elements.presetPicker.value = presetId;
+    if (elements.notice) {
+      elements.notice.textContent = presetId
+        ? 'State outline: U.S. Census Bureau (simplified). Precincts, populations, and votes are simulated. Districts start empty for you to draw.'
+        : fictionalNotice;
+    }
+    if (presetId) {
+      link.href = `?state=${presetId}`;
+      link.textContent = 'map link';
+    } else if (state.custom) {
       link.href = `?custom=${encodeURIComponent(state.seed)}`;
       link.textContent = 'custom map link';
     } else {
       link.href = `?seed=${encodeURIComponent(state.seed)}`;
       link.textContent = `seed ${state.seed}`;
     }
-    const label = state.custom ? 'A custom state' : `The fictional state of ${state.name}`;
+    const label = presetId ? `${state.name} · simulated precincts and votes` : state.custom ? 'A custom state' : `The fictional state of ${state.name}`;
     elements.caption.replaceChildren(document.createTextNode(`${label} · ${state.precincts.length} precincts · ${state.districtCount} districts · `), link);
   }
 
@@ -743,9 +783,15 @@ export function createApp(root, {
   elements.retry?.addEventListener('click', () => load(createSeed()));
   elements.newMap?.addEventListener('click', () => newMap());
   elements.buildState?.addEventListener('click', () => startBuilder());
-  if (!(custom && loadCustom(custom))) {
+  elements.presetPicker?.addEventListener('change', () => {
+    if (!loadPreset(elements.presetPicker.value)) {
+      elements.presetPicker.value = app.state?.preset ?? '';
+    }
+  });
+  if (!(preset && loadPreset(preset)) && !(custom && loadCustom(custom))) {
     load(seed ?? createSeed());
-    if (custom) showEditMessage(INVALID_LINK_MESSAGE);
+    if (preset) showEditMessage('That state map is unavailable, so here is a new random map.');
+    else if (custom) showEditMessage(INVALID_LINK_MESSAGE);
   }
 
   // The summary blocks move up beside the map when there is room (feature 012); pages without the full layout skip it.
@@ -772,7 +818,8 @@ export function createApp(root, {
       showState(restored.state);
       matchupToggle.setMatchup(restored.matchup);
       setSwing(restored.swing);
-      setAddress(app.state.custom ? 'custom' : 'seed', app.state.seed);
+      if (isPresetState(app.state.preset)) setAddress('state', app.state.preset);
+      else setAddress(app.state.custom ? 'custom' : 'seed', app.state.seed);
       return true;
     },
     get state() {
@@ -842,7 +889,11 @@ export function createApp(root, {
 
 if (document.body?.dataset.autostart === 'true') {
   const t0 = performance.now();
-  const instance = createApp(document.querySelector('[data-role="app"]'), { seed: getSeedFromUrl(), custom: getCustomCodeFromUrl() });
+  const instance = createApp(document.querySelector('[data-role="app"]'), {
+    seed: getSeedFromUrl(),
+    custom: getCustomCodeFromUrl(),
+    preset: new URLSearchParams(window.location.search).get('state'),
+  });
   window.gerryApp = instance;
   createSavedMaps(document.querySelector('[data-role="app"]'), instance);
   window.gerryLoadMs = performance.now() - t0;
