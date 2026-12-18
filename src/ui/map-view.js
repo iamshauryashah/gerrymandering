@@ -133,6 +133,9 @@ export function createMapView(svg, { onPrecinctEnter, onPrecinctMove, onPrecinct
       : [0, 0, MAP_WIDTH, MAP_HEIGHT];
     svg.setAttribute('viewBox', box.join(' '));
     svg.classList.toggle('is-map-zoomed', Boolean(place));
+    const patternScale = place ? 0.25 : 1;
+    layers?.dots.setAttribute('patternTransform', `scale(${patternScale})`);
+    layers?.hatch.setAttribute('patternTransform', `rotate(45) scale(${patternScale})`);
     if (lastRender) renderDistricts(lastRender.matchup, lastRender.editingDistrict);
   }
 
@@ -162,7 +165,7 @@ export function createMapView(svg, { onPrecinctEnter, onPrecinctMove, onPrecinct
     const counties = svgEl('path', { class: 'county-lines', 'aria-hidden': 'true' });
     const places = svgEl('g', { class: 'map-places', 'aria-hidden': 'true' });
     svg.append(defs, precincts, unassigned, selected, counties, borders, selectedBorders, outline, highlight, places, badges, cityLayer, cursorLayer, brushLayer);
-    layers = { clip: clip.firstChild, precincts, unassigned, selected, counties, borders, selectedBorders, outline, highlight, places, badges, cities: cityLayer, cursor: cursorLayer, brush: brushLayer, brushCircle: brushLayer.firstChild };
+    layers = { clip: clip.firstChild, hatch, dots, precincts, unassigned, selected, counties, borders, selectedBorders, outline, highlight, places, badges, cities: cityLayer, cursor: cursorLayer, brush: brushLayer, brushCircle: brushLayer.firstChild };
   }
 
   // Map coordinates of a pointer event, whatever size the map is drawn at.

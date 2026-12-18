@@ -777,8 +777,9 @@ export function createApp(root, {
       link.href = `?seed=${encodeURIComponent(state.seed)}`;
       link.textContent = `seed ${state.seed}`;
     }
-    const label = presetId ? `${state.name} · ${state.geographic ? 'Census geography, simulated votes' : 'simulated precincts and votes'}` : state.custom ? 'A custom state' : `The fictional state of ${state.name}`;
-    elements.caption.replaceChildren(document.createTextNode(`${label} · ${state.precincts.length} precincts · ${state.districtCount} districts · `), link);
+    const label = presetId ? `${state.name} · ${state.geographic ? 'simulated votes' : 'simulated precincts and votes'}` : state.custom ? 'A custom state' : `The fictional state of ${state.name}`;
+    const units = state.geographic ? 'areas' : 'precincts';
+    elements.caption.replaceChildren(document.createTextNode(`${label} · ${state.precincts.length} ${units} · ${state.districtCount} districts · `), link);
   }
 
   // Replaces the map with a new random state, asking first if any districts would be lost.
