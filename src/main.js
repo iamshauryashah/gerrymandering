@@ -760,7 +760,7 @@ export function createApp(root, {
     }
     if (elements.notice) {
       if (state.countyResults) {
-        elements.notice.textContent = '2024 Harris and Trump totals are exact by county. Votes within counties are estimated by 2020 Census population.';
+        elements.notice.textContent = '2024 Harris and Trump totals are exact by county. Local shares are modeled using density and location.';
       } else if (state.electionYear === 2024) {
         elements.notice.textContent = 'The starting statewide totals use 2024 Harris and Trump votes from the FEC. Local votes are modeled across grouped 2020 Census voting districts.';
       } else if (state.geographic) {

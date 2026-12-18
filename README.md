@@ -4,8 +4,8 @@ this is readme for gerry the salmander
 
 The Illinois and Georgia presets group neighboring 2020 Census voting districts
 within counties. They use [2024 county returns](https://github.com/tonmcg/US_County_Level_Election_Results_08-24)
-for Harris and Trump. Each candidate’s county total is allocated across playable
-areas by 2020 Census population using largest remainders. These estimates
+for Harris and Trump. Turnout follows 2020 Census population. Local shares use relative density,
+location and seeded variation calibrated separately to each county. These estimates
 preserve county and statewide counts. Boundary details are simplified for the game view. Small areas
 separated by water are linked to a nearby region for play.
 

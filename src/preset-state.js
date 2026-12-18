@@ -1,6 +1,6 @@
 import { createRandom } from './random.js';
 import { sampleRegionGrid } from './geometry.js';
-import { assembleState, buildReferencePlan, classifyDensity } from './state-generator.js';
+import { assembleState, buildReferencePlan, classifyDensity, splitVoters } from './state-generator.js';
 import illinois from './preset-data/illinois.js';
 import georgia from './preset-data/georgia.js';
 
@@ -9,7 +9,7 @@ const precinctId = index => `p${index + 1}`;
 
 import { countyVotes } from './preset-data/county-votes.js';
 
-// Allocate rounding differences by largest remainder, keeping the statewide count exact.
+// Allocate rounding differences by largest remainder, keeping the county count exact.
 function distribute(weights, target) {
   const sum = weights.reduce((a, b) => a + b, 0);
   const shares = weights.map(weight => target * weight / sum);
@@ -48,11 +48,22 @@ export function generatePresetState(id) {
   for (const [county, [harris, trump]] of Object.entries(countyVotes[id])) {
     const indices = counties.flatMap((code, index) => code === county ? [index] : []);
     const weights = indices.map(i => regions[i][1]);
-    const democrats = distribute(weights, harris);
-    const republicans = distribute(weights, trump);
+    const turnout = distribute(weights, harris + trump);
+    // Compare density locally so urban neighborhoods and rural towns can
+    // differ even when their county as a whole leans strongly to one side.
+    const localDensity = indices.map((i, j) => turnout[j] / regions[i][2]);
+    const median = [...localDensity].sort((a, b) => a - b)[Math.floor(indices.length / 2)];
+    const layout = {
+      outline: outline[0],
+      points: indices.map(i => points[i]),
+      totals: turnout,
+      densityIndex: localDensity.map(value => value / median),
+    };
+    const model = splitVoters(layout, createRandom(`${seed}|${county}`), { target: harris / (harris + trump) });
+    const democrats = distribute(model.sideA, harris);
     indices.forEach((index, j) => {
       sideA[index] = democrats[j];
-      totals[index] = democrats[j] + republicans[j];
+      totals[index] = turnout[j];
     });
   }
   const statewideShareA = sideA.reduce((a, b) => a + b) / totals.reduce((a, b) => a + b);
