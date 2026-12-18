@@ -174,7 +174,7 @@ button:focus-visible,
     .app:not(.is-building) .map-cell { min-height: 0; }
     .app:not(.is-building) .map-frame { height: 100%; display: flex; }
     .app:not(.is-building) .state-map { width: 100%; height: 100%; min-height: 0; }
-    .app:not(.is-building) .top-bar { flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; }
+    .app:not(.is-building) .top-bar { flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; padding-right: 116px; }
     .app:not(.is-building) .app-header { min-width: 0; }
     .app:not(.is-building) h1 { margin: 0; text-align: left; font-size: 1.25rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .app:not(.is-building) .github-source { align-items: flex-start; margin: 5px 0 4px; text-align: left; }
