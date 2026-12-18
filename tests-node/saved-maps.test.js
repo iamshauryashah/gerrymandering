@@ -24,6 +24,7 @@ function context() {
   const objects = new Map();
   const env = {
     AUTH: { async fetch(req) {
+      if (new URL(req.url).pathname === '/api/page-access/gerry') return Response.json({ page: 'gerry', allowed: true });
       const cookie = req.headers.get('cookie');
       return Response.json(cookie?.startsWith('user=') ? { id: cookie.slice(5) } : null);
     } },

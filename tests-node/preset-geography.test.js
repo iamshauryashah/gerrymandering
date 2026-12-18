@@ -1,3 +1,4 @@
+import { countyVotes } from '../src/preset-data/county-votes.js';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { applyPrecinctEdit, getPlanStatus, summarizeDistricts } from '../src/districts.js';
@@ -16,9 +17,16 @@ test('a geographic region owns cells on its mainland and island, but not inside 
   assert.equal(grid.owner[2 * grid.cols + 6], 0);
 });
 
-for (const [id, districtCount, city] of [['illinois', 17, 'Chicago'], ['georgia', 14, 'Atlanta']]) {
+for (const [id, districtCount, city] of [['illinois', 17, 'Chicago'], ['georgia', 14, 'Atlanta'], ['kentucky',6,'Louisville'], ['arizona',9,'Phoenix'], ['texas',38,'Houston']]) {
   test(`${id} Census geography can be edited, balanced, and saved`, () => {
     const state = generatePresetState(id);
+    const sums = {};
+    for (const p of state.precincts) {
+      const counts = sums[p.county] ??= [0, 0];
+      counts[0] += p.sideAVoters;
+      counts[1] += p.sideBVoters;
+    }
+    assert.deepEqual(sums, countyVotes[id]);
     assert.equal(state.districtCount, districtCount);
     assert.ok(state.geographic);
     assert.ok(state.places.some(([name]) => name === city));

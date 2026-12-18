@@ -4,7 +4,12 @@ import { assembleState, buildReferencePlan, classifyDensity, splitVoters } from 
 import illinois from './preset-data/illinois.js';
 import georgia from './preset-data/georgia.js';
 
-const PRESET_STATES = Object.freeze({ illinois, georgia });
+import kentucky from './preset-data/kentucky.js';
+import arizona from './preset-data/arizona.js';
+import texas from './preset-data/texas.js';
+import texasPlan from './preset-data/texas-plan.js';
+
+const PRESET_STATES = Object.freeze({ illinois, georgia, kentucky, arizona, texas });
 const precinctId = index => `p${index + 1}`;
 
 import { countyVotes } from './preset-data/county-votes.js';
@@ -67,7 +72,7 @@ export function generatePresetState(id) {
     });
   }
   const statewideShareA = sideA.reduce((a, b) => a + b) / totals.reduce((a, b) => a + b);
-  const reference = referenceFor(random, points, neighbors, totals, districtCount);
+  const reference = id === 'texas' ? { plan: texasPlan } : referenceFor(random, points, neighbors, totals, districtCount);
   const density = regions.map(([, , area], i) => totals[i] / (area * squareMilesPerPixel));
   const medianDensity = [...density].sort((a, b) => a - b)[Math.floor(density.length / 2)];
   const densityIndex = density.map(value => value / medianDensity);

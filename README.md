@@ -2,7 +2,7 @@ this is readme for gerry the salmander
 
 ## Real state maps
 
-The Illinois and Georgia presets group neighboring 2020 Census voting districts
+The Arizona, Georgia, Illinois, Kentucky, and Texas presets group neighboring 2020 Census voting districts
 within counties. They use [2024 county returns](https://github.com/tonmcg/US_County_Level_Election_Results_08-24)
 for Harris and Trump. Turnout follows 2020 Census population. Local shares use relative density,
 location and seeded variation calibrated separately to each county. These estimates
@@ -11,8 +11,8 @@ separated by water are linked to a nearby region for play.
 
 Source files are from the U.S. Census Bureau:
 
-- [2020 cartographic boundary files](https://www.census.gov/geographies/mapping-files/time-series/geo/carto-boundary.2020.html) — Illinois and Georgia Voting Districts (1:500,000, state shapefiles).
-- [2020 Redistricting Data (P.L. 94-171)](https://www2.census.gov/programs-surveys/decennial/2020/data/01-Redistricting_File--PL_94-171/) — Illinois and Georgia population and place locations.
+- [2020 cartographic boundary files](https://www.census.gov/geographies/mapping-files/time-series/geo/carto-boundary.2020.html) — Arizona, Georgia, Illinois, Kentucky, and Texas Voting Districts (1:500,000, state shapefiles).
+- [2020 Redistricting Data (P.L. 94-171)](https://www2.census.gov/programs-surveys/decennial/2020/data/01-Redistricting_File--PL_94-171/) — Arizona, Georgia, Illinois, Kentucky, and Texas population and place locations.
 
 Run `python scripts/build-preset-geography.py <data-directory>` to regenerate
 the bundled geometry. The script header lists the required dependencies and files.

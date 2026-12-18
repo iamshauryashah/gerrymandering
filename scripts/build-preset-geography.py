@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Build Gerry's Illinois and Georgia regions from public 2020 Census files.
+"""Build Gerry's state regions from public 2020 Census files.
 
 Install shapely>=2.1, pyshp, and pyproj. Pass a directory containing:
-  {il,ga}-vtd.zip  Census cb_2020_{17,13}_vtd_500k.zip
-  {il,ga}-pop.zip  Census {il,ga}2020.pl.zip
+  {il,ga,ky,az,tx}-vtd.zip  Census cb_2020_{17,13,21,04,48}_vtd_500k.zip
+  {il,ga,ky,az,tx}-pop.zip  Census {il,ga,ky,az,tx}2020.pl.zip
 """
 import argparse
 import heapq
@@ -17,6 +17,10 @@ from shapely import STRtree, coverage_simplify, make_valid, set_precision, trans
 from shapely.geometry import shape
 
 STATES = {
+    "ky": ("kentucky", "Kentucky", 6, {"Louisville/Jefferson County metro government (balance)", "Lexington-Fayette", "Bowling Green", "Frankfort", "Owensboro"}),
+    "az": ("arizona", "Arizona", 9, {"Phoenix", "Tucson", "Yuma", "Flagstaff", "Prescott"}),
+    "tx": ("texas", "Texas", 38, {"Houston", "Dallas", "Fort Worth", "San Antonio", "Austin", "El Paso", "Lubbock", "Corpus Christi", "McAllen", "Amarillo"}),
+
     "il": ("illinois", "Illinois", 17, {"Chicago", "Rockford", "Peoria", "Springfield"}),
     "ga": ("georgia", "Georgia", 14, {"Atlanta", "Augusta-Richmond County consolidated government (balance)", "Macon-Bibb County", "Savannah"}),
 }
@@ -36,7 +40,7 @@ def census_records(path, abbr, place_names):
             elif level == "050":
                 counties[fields[8][-3:]] = fields[87]
             elif level == "160" and fields[86] in place_names:
-                places.append([fields[86].split("-")[0], *PROJECT(float(fields[93]), float(fields[92]))])
+                places.append([fields[86].split("-")[0].split("/")[0], *PROJECT(float(fields[93]), float(fields[92]))])
     return populations, counties, places
 
 
@@ -184,6 +188,7 @@ def build(folder, abbr):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("data_dir", type=Path)
+    parser.add_argument('--states', nargs='+', choices=STATES)
     args = parser.parse_args()
-    for abbr in STATES:
+    for abbr in args.states or STATES:
         build(args.data_dir, abbr)
