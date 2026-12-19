@@ -17,7 +17,7 @@ test('a geographic region owns cells on its mainland and island, but not inside 
   assert.equal(grid.owner[2 * grid.cols + 6], 0);
 });
 
-for (const [id, districtCount, city] of [['illinois', 17, 'Chicago'], ['georgia', 14, 'Atlanta'], ['kentucky',6,'Louisville'], ['arizona',9,'Phoenix'], ['texas',38,'Houston']]) {
+for (const [id, districtCount, city] of [['illinois', 17, 'Chicago'], ['georgia', 14, 'Atlanta'], ['kentucky',6,'Louisville'], ['arizona',9,'Phoenix'], ['texas',38,'Houston'], ['arkansas', 4, 'Little Rock'], ['missouri', 8, 'St. Louis']]) {
   test(`${id} Census geography can be edited, balanced, and saved`, () => {
     const state = generatePresetState(id);
     const sums = {};

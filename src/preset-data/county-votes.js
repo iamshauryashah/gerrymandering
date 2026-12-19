@@ -661,4 +661,198 @@ export const countyVotes = {
     '505': [1877, 2970], // Zapata County
     '507': [1984, 1482], // Zavala County
   },
+  arkansas: {
+    '001': [1503, 3951], // Arkansas County
+    '003': [1774, 5145], // Ashley County
+    '005': [4341, 16253], // Baxter County
+    '007': [45231, 79907], // Benton County
+    '009': [2854, 13968], // Boone County
+    '011': [961, 2213], // Bradley County
+    '013': [379, 1674], // Calhoun County
+    '015': [3812, 7470], // Carroll County
+    '017': [1796, 1658], // Chicot County
+    '019': [2959, 4526], // Clark County
+    '021': [907, 3968], // Clay County
+    '023': [1941, 10595], // Cleburne County
+    '025': [524, 2804], // Cleveland County
+    '027': [2466, 5367], // Columbia County
+    '029': [2449, 5893], // Conway County
+    '031': [11210, 25152], // Craighead County
+    '033': [4753, 18615], // Crawford County
+    '035': [7362, 7028], // Crittenden County
+    '037': [1642, 4753], // Cross County
+    '039': [798, 1482], // Dallas County
+    '041': [1638, 1805], // Desha County
+    '043': [2050, 4203], // Drew County
+    '045': [17752, 35357], // Faulkner County
+    '047': [1232, 5582], // Franklin County
+    '049': [906, 4040], // Fulton County
+    '051': [13015, 28359], // Garland County
+    '053': [1192, 6755], // Grant County
+    '055': [2935, 12617], // Greene County
+    '057': [1776, 4193], // Hempstead County
+    '059': [2818, 9226], // Hot Spring County
+    '061': [1158, 3246], // Howard County
+    '063': [2689, 11023], // Independence County
+    '065': [949, 4854], // Izard County
+    '067': [1183, 3509], // Jackson County
+    '069': [12802, 8468], // Jefferson County
+    '071': [2107, 6766], // Johnson County
+    '073': [698, 1589], // Lafayette County
+    '075': [965, 4608], // Lawrence County
+    '077': [1270, 1181], // Lee County
+    '079': [813, 2502], // Lincoln County
+    '081': [1084, 3744], // Little River County
+    '083': [1464, 6567], // Logan County
+    '085': [6790, 23225], // Lonoke County
+    '087': [1491, 5885], // Madison County
+    '089': [1501, 6230], // Marion County
+    '091': [3769, 11842], // Miller County
+    '093': [3574, 6963], // Mississippi County
+    '095': [1002, 1385], // Monroe County
+    '097': [645, 2987], // Montgomery County
+    '099': [849, 2002], // Nevada County
+    '101': [644, 3063], // Newton County
+    '103': [3412, 5056], // Ouachita County
+    '105': [923, 3559], // Perry County
+    '107': [2754, 2098], // Phillips County
+    '109': [560, 3746], // Pike County
+    '111': [1235, 5731], // Poinsett County
+    '113': [1145, 6987], // Polk County
+    '115': [5487, 18118], // Pope County
+    '117': [524, 2628], // Prairie County
+    '119': [92038, 57977], // Pulaski County
+    '121': [1138, 5367], // Randolph County
+    '123': [2953, 2909], // St. Francis County
+    '125': [16609, 39736], // Saline County
+    '127': [425, 2913], // Scott County
+    '129': [511, 3305], // Searcy County
+    '131': [13652, 30719], // Sebastian County
+    '133': [862, 3772], // Sevier County
+    '135': [1316, 5978], // Sharp County
+    '137': [1089, 4808], // Stone County
+    '139': [5019, 10196], // Union County
+    '141': [1437, 6023], // Van Buren County
+    '143': [43779, 50243], // Washington County
+    '145': [5641, 24514], // White County
+    '147': [760, 1513], // Woodruff County
+    '149': [1213, 5147], // Yell County
+  },
+  missouri: {
+    '001': [3334, 6771], // Adair County
+    '003': [2312, 7407], // Andrew County
+    '005': [529, 2152], // Atchison County
+    '007': [2688, 7699], // Audrain County
+    '009': [2873, 13138], // Barry County
+    '011': [820, 5159], // Barton County
+    '013': [1563, 6702], // Bates County
+    '015': [2166, 8526], // Benton County
+    '017': [756, 5365], // Bollinger County
+    '019': [48452, 39673], // Boone County
+    '021': [12598, 22606], // Buchanan County
+    '023': [3160, 14549], // Butler County
+    '025': [888, 3771], // Caldwell County
+    '027': [5926, 15206], // Callaway County
+    '029': [5724, 19597], // Camden County
+    '031': [10561, 29315], // Cape Girardeau County
+    '033': [789, 3708], // Carroll County
+    '035': [364, 2488], // Carter County
+    '037': [19753, 38792], // Cass County
+    '039': [1060, 6064], // Cedar County
+    '041': [875, 3179], // Chariton County
+    '043': [11850, 38379], // Christian County
+    '045': [628, 2679], // Clark County
+    '047': [60345, 67688], // Clay County
+    '049': [2855, 8235], // Clinton County
+    '051': [12874, 26686], // Cole County
+    '053': [2347, 6393], // Cooper County
+    '055': [2007, 8742], // Crawford County
+    '057': [671, 3480], // Dade County
+    '059': [1458, 6907], // Dallas County
+    '061': [701, 3185], // Daviess County
+    '063': [870, 3885], // DeKalb County
+    '065': [1025, 6013], // Dent County
+    '067': [996, 6242], // Douglas County
+    '069': [1885, 8096], // Dunklin County
+    '071': [14694, 40126], // Franklin County
+    '073': [1555, 6370], // Gasconade County
+    '075': [616, 2651], // Gentry County
+    '077': [55971, 85956], // Greene County
+    '079': [784, 3582], // Grundy County
+    '081': [534, 3293], // Harrison County
+    '083': [2535, 8286], // Henry County
+    '085': [978, 4108], // Hickory County
+    '087': [357, 1982], // Holt County
+    '089': [1341, 3534], // Howard County
+    '091': [3073, 15733], // Howell County
+    '093': [824, 3644], // Iron County
+    '095': [187026, 125610], // Jackson County
+    '097': [13943, 39084], // Jasper County
+    '099': [36965, 80796], // Jefferson County
+    '101': [6960, 16298], // Johnson County
+    '103': [311, 1479], // Knox County
+    '105': [2756, 14155], // Laclede County
+    '107': [4294, 12720], // Lafayette County
+    '109': [3248, 15001], // Lawrence County
+    '111': [872, 3565], // Lewis County
+    '113': [6908, 24866], // Lincoln County
+    '115': [1183, 4437], // Linn County
+    '117': [1422, 5395], // Livingston County
+    '119': [1423, 7843], // McDonald County
+    '121': [1481, 6300], // Macon County
+    '123': [986, 4721], // Madison County
+    '125': [755, 3987], // Maries County
+    '127': [3032, 9991], // Marion County
+    '129': [235, 1545], // Mercer County
+    '131': [2067, 10826], // Miller County
+    '133': [1015, 3404], // Mississippi County
+    '135': [1313, 5877], // Moniteau County
+    '137': [857, 3476], // Monroe County
+    '139': [1170, 4776], // Montgomery County
+    '141': [1914, 7725], // Morgan County
+    '143': [1561, 5203], // New Madrid County
+    '145': [5867, 22923], // Newton County
+    '147': [2674, 6909], // Nodaway County
+    '149': [696, 3884], // Oregon County
+    '151': [1009, 6657], // Osage County
+    '153': [698, 4044], // Ozark County
+    '155': [1331, 3917], // Pemiscot County
+    '157': [1757, 7986], // Perry County
+    '159': [4703, 13907], // Pettis County
+    '161': [5379, 13658], // Phelps County
+    '163': [1618, 6151], // Pike County
+    '165': [27566, 29381], // Platte County
+    '167': [2948, 12691], // Polk County
+    '169': [3765, 11579], // Pulaski County
+    '171': [347, 2021], // Putnam County
+    '173': [1154, 4575], // Ralls County
+    '175': [2571, 8322], // Randolph County
+    '177': [2927, 8602], // Ray County
+    '179': [472, 2560], // Reynolds County
+    '181': [763, 5002], // Ripley County
+    '183': [92226, 130588], // St. Charles County
+    '185': [959, 3982], // St. Clair County
+    '186': [2629, 7031], // Ste. Genevieve County
+    '187': [6811, 21521], // St. Francois County
+    '189': [305635, 187982], // St. Louis County
+    '195': [2726, 6498], // Saline County
+    '197': [334, 1588], // Schuyler County
+    '199': [358, 1537], // Scotland County
+    '201': [3525, 13786], // Scott County
+    '203': [625, 3364], // Shannon County
+    '205': [550, 2691], // Shelby County
+    '207': [1736, 11783], // Stoddard County
+    '209': [3620, 15357], // Stone County
+    '211': [408, 2035], // Sullivan County
+    '213': [5329, 21236], // Taney County
+    '215': [1589, 9855], // Texas County
+    '217': [1774, 7112], // Vernon County
+    '219': [4970, 14915], // Warren County
+    '221': [1747, 8424], // Washington County
+    '223': [783, 5030], // Wayne County
+    '225': [3653, 15984], // Webster County
+    '227': [190, 904], // Worth County
+    '229': [1057, 7850], // Wright County
+    '510': [94458, 19342], // St. Louis city
+  },
 };

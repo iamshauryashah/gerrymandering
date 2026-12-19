@@ -2,8 +2,8 @@
 """Build Gerry's state regions from public 2020 Census files.
 
 Install shapely>=2.1, pyshp, and pyproj. Pass a directory containing:
-  {il,ga,ky,az,tx}-vtd.zip  Census cb_2020_{17,13,21,04,48}_vtd_500k.zip
-  {il,ga,ky,az,tx}-pop.zip  Census {il,ga,ky,az,tx}2020.pl.zip
+  {il,ga,ky,az,tx,ar,mo}-vtd.zip  Census cb_2020_{17,13,21,04,48,05,29}_vtd_500k.zip
+  {il,ga,ky,az,tx,ar,mo}-pop.zip  Census {il,ga,ky,az,tx,ar,mo}2020.pl.zip
 """
 import argparse
 import heapq
@@ -17,6 +17,8 @@ from shapely import STRtree, coverage_simplify, make_valid, set_precision, trans
 from shapely.geometry import shape
 
 STATES = {
+    "ar": ("arkansas", "Arkansas", 4, {"Little Rock", "Fort Smith", "Fayetteville", "Jonesboro", "Pine Bluff"}),
+    "mo": ("missouri", "Missouri", 8, {"Kansas City", "St. Louis", "Springfield", "Columbia", "Jefferson City", "Joplin"}),
     "ky": ("kentucky", "Kentucky", 6, {"Louisville/Jefferson County metro government (balance)", "Lexington-Fayette", "Bowling Green", "Frankfort", "Owensboro"}),
     "az": ("arizona", "Arizona", 9, {"Phoenix", "Tucson", "Yuma", "Flagstaff", "Prescott"}),
     "tx": ("texas", "Texas", 38, {"Houston", "Dallas", "Fort Worth", "San Antonio", "Austin", "El Paso", "Lubbock", "Corpus Christi", "McAllen", "Amarillo"}),

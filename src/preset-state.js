@@ -6,10 +6,12 @@ import georgia from './preset-data/georgia.js';
 
 import kentucky from './preset-data/kentucky.js';
 import arizona from './preset-data/arizona.js';
+import arkansas from './preset-data/arkansas.js';
+import missouri from './preset-data/missouri.js';
 import texas from './preset-data/texas.js';
 import texasPlan from './preset-data/texas-plan.js';
 
-const PRESET_STATES = Object.freeze({ illinois, georgia, kentucky, arizona, texas });
+const PRESET_STATES = Object.freeze({ illinois, georgia, kentucky, arizona, arkansas, missouri, texas });
 const precinctId = index => `p${index + 1}`;
 
 import { countyVotes } from './preset-data/county-votes.js';
