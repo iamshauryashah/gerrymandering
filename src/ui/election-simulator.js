@@ -1,3 +1,4 @@
+import { renderDistrictShapes } from './district-shapes.js';
 import { MAX_SIMULATION_SWING, SIMULATION_RUNS, simulateElections } from '../election-simulator.js';
 
 const percent = new Intl.NumberFormat(undefined, { style: 'percent', maximumFractionDigits: 1 });
@@ -24,7 +25,8 @@ function drawResults(dialog, matchup, result) {
     cell.textContent = label;
     head.append(cell);
   }
-  dialog.querySelector('thead').replaceChildren(head);
+  const table = dialog.querySelector('[data-role="simulation-results"] table');
+  table.querySelector('thead').replaceChildren(head);
 
   const rows = [];
   for (let seats = 0; seats < sideA.length; seats += 1) {
@@ -37,7 +39,7 @@ function drawResults(dialog, matchup, result) {
       chartCell(sideB[seats], runs, matchup.sideB.shades[3]));
     rows.push(row);
   }
-  dialog.querySelector('tbody').replaceChildren(...rows);
+  table.querySelector('tbody').replaceChildren(...rows);
   const noMajority = runs - majorityA - majorityB;
   dialog.querySelector('[data-role="simulation-summary"]').textContent =
     `In ${number.format(runs)} simulations, ${matchup.sideA.name} won a majority ${percent.format(majorityA / runs)} of the time and ${matchup.sideB.name} won a majority ${percent.format(majorityB / runs)}. Neither reached ${majority} seats in ${percent.format(noMajority / runs)} of runs.`;
@@ -52,6 +54,7 @@ export function createElectionSimulator(root, getCurrentMap) {
   const form = dialog.querySelector('form');
   const scope = dialog.querySelector('[data-role="simulation-scope"]');
   const results = dialog.querySelector('[data-role="simulation-results"]');
+  const shapes = dialog.querySelector('[data-role="district-shapes"]');
   const runButton = form.querySelector('button[type="submit"]');
   const inputs = [...form.querySelectorAll('input[type="number"]')];
   for (const input of inputs) input.max = MAX_SIMULATION_SWING;
@@ -70,6 +73,7 @@ export function createElectionSimulator(root, getCurrentMap) {
     if (filled && unassigned) scope.textContent += ` ${number.format(unassigned)} unassigned precincts are excluded.`;
     form.hidden = filled === 0;
     results.hidden = true;
+    renderDistrictShapes(shapes, state);
     dialog.showModal();
   });
   dialog.querySelector('[data-role="simulation-close"]').addEventListener('click', () => dialog.close());

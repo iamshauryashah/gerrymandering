@@ -712,3 +712,10 @@ button:focus-visible,
 .simulation-chart meter { width: 100%; height: 10px; display: block; }
 .simulation-chart meter::-webkit-meter-optimum-value { background: var(--party-color); }
 .simulation-chart meter::-moz-meter-bar { background: var(--party-color); }
+
+.district-shapes { margin-top: 16px; border-top: 1px solid #dad6ca; padding-top: 10px; }
+.district-shapes summary { cursor: pointer; font-weight: 700; }
+.district-shapes p { font-size: .9rem; }
+.district-shapes canvas { width: min(100%, 72px); height: auto; display: block; }
+.district-shapes meter::-webkit-meter-optimum-value { background: #186465; }
+.district-shapes meter::-moz-meter-bar { background: #186465; }

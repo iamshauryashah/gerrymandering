@@ -204,7 +204,7 @@
         <section aria-labelledby="help-swing">
           <h3 id="help-swing">Try an election swing</h3>
           <p>Move the Election swing slider up to <strong>6 percentage points toward either side</strong>, in 0.1-point steps. It shifts each precinct's vote share while keeping voter totals, map shapes, and your district boundaries. Shares stop at 0% and 100%. Reset restores the original votes.</p>
-          <p>Use <strong>Test districts</strong> to simulate elections on the same district lines. Each run combines one statewide swing with separate random shifts in each precinct. The chart shows how often each side wins each seat count.</p>
+          <p>Use <strong>Test districts</strong> to simulate elections on the same district lines. Each run combines one statewide swing with separate random shifts in each precinct. The chart shows how often each side wins each seat count. Expand <strong>District shapes</strong> to compare outlines and compactness scores.</p>
         </section>
         <section aria-labelledby="help-build">
           <h3 id="help-build">Build a state or start fresh</h3>
@@ -238,6 +238,15 @@
           <button type="submit">Run simulations</button>
         </div>
       </form>
+      <details class="district-shapes" data-role="district-shapes" hidden>
+        <summary>District shapes</summary>
+        <p>Lower scores indicate less compact shapes, often with long, narrow sections or irregular borders. Scores use the Polsby–Popper measure, estimated from the game map. A circle scores 100.</p>
+        <table class="simulation-chart">
+          <caption>Districts ranked from least to most compact</caption>
+          <thead><tr><th scope="col">District</th><th scope="col">Outline</th><th scope="col">Compactness</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </details>
       <section data-role="simulation-results" hidden>
         <p data-role="simulation-summary" role="status"></p>
         <table class="simulation-chart">
