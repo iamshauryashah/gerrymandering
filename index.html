@@ -41,6 +41,10 @@
               <option value="missouri">Missouri</option>
               <option value="texas">Texas</option>
             </select>
+            <select class="preset-picker" data-role="election-year" aria-label="Election year" hidden>
+              <option value="2024">2024 election</option>
+              <option value="2020">2020 election</option>
+            </select>
             <button type="button" class="build-state-button" data-role="build-state">Build a state</button>
             <button type="button" class="help-button" data-role="help-open" aria-haspopup="dialog" aria-controls="gerry-help">Help</button>
           </div>
@@ -203,7 +207,7 @@
         <section aria-labelledby="help-build">
           <h3 id="help-build">Build a state or start fresh</h3>
           <p><strong>Build a state</strong> lets you place cities, select a city to set its population, and adjust the statewide voter share and city lean. Click <strong>Use this state</strong> when ready. Cities create smaller, denser precincts; districts start empty for you to draw. Cancel returns to your previous map.</p>
-          <p>Choose a state under <strong>Real state maps</strong>. Each uses real Census voting district boundaries grouped into playable areas, with 2024 presidential results by county. Shares use only Harris and Trump votes. Within each county, turnout follows population and estimated vote shares vary by local density and location. Use + and − to zoom, the arrows to move around, and the zoom level button to reset. Start with empty districts and draw your own plan.</p>
+          <p>Choose a state under <strong>Real state maps</strong>. Each uses real Census voting district boundaries grouped into playable areas, with presidential results by county. Use <strong>Election year</strong> to switch between 2024 (Harris and Trump) and 2020 (Biden and Trump) while keeping the districts you drew. Within each county, turnout follows population and estimated vote shares vary by local density and location. Use + and − to zoom, the arrows to move around, and the zoom level button to reset. Start with empty districts and draw your own plan.</p>
           <p><strong>New map</strong> generates another fictional state. It asks before discarding a drawn district plan. A map link recreates the starting map; use Save map to keep your drawn districts too.</p>
         </section>
         <section aria-labelledby="help-save">

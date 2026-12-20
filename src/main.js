@@ -37,7 +37,7 @@ const BUILD_MESSAGES = {
 };
 
 export function createApp(root, {
-  seed, custom, preset, confirm = (text) => window.confirm(text), buildState = buildCustomState, makeOutlineSeed = createSeed, makeState = generateState,
+  seed, custom, preset, electionYear = 2024, confirm = (text) => window.confirm(text), buildState = buildCustomState, makeOutlineSeed = createSeed, makeState = generateState,
 } = {}) {
   const $ = (role) => root.querySelector(`[data-role="${role}"]`);
   const elements = {
@@ -51,6 +51,7 @@ export function createApp(root, {
     toggle: $('matchup-toggle'),
     newMap: $('new-map'),
     presetPicker: $('preset-picker'),
+    electionYear: $('election-year'),
     mapFocus: $('map-focus'),
     notice: $('notice'),
     buildState: $('build-state'),
@@ -547,6 +548,7 @@ export function createApp(root, {
     root.classList.remove('is-building');
     elements.builder.hidden = true;
     if (elements.presetPicker) elements.presetPicker.disabled = false;
+    if (elements.electionYear) elements.electionYear.disabled = false;
     builderPanel.say('');
     mapView.setMode('view');
   }
@@ -612,6 +614,7 @@ export function createApp(root, {
     root.classList.add('is-building');
     elements.builder.hidden = false;
     if (elements.presetPicker) {
+      if (elements.electionYear) elements.electionYear.disabled = true;
       elements.presetPicker.disabled = true;
       elements.presetPicker.value = '';
     }
@@ -718,13 +721,13 @@ export function createApp(root, {
     return true;
   }
 
-  function loadPreset(id) {
+  function loadPreset(id, year = app.state?.electionYear ?? electionYear) {
     if (!isPresetState(id) || app.mode === 'build' || app.state?.preset === id) return false;
     const hasWork = app.state && Object.values(app.state.assignments).some(d => d !== null);
     if (hasWork && !confirm('Switch maps? Your unsaved districts will be lost.')) return false;
     let state;
     try {
-      state = generatePresetState(id);
+      state = generatePresetState(id, year);
     } catch (error) {
       console.error(error);
       showEditMessage('This state map could not be loaded. Please try again.');
@@ -737,30 +740,59 @@ export function createApp(root, {
     return true;
   }
 
-  // Keep a single map parameter so reloading opens the same starting map.
+  function changeElectionYear(year) {
+    const current = app.state;
+    if (app.mode !== 'view' || !current?.countyResults || year === current.electionYear) return;
+    let baseline;
+    try {
+      baseline = generatePresetState(current.preset, year);
+    } catch (error) {
+      console.error(error);
+      elements.electionYear.value = String(current.electionYear);
+      showEditMessage('This election year could not be loaded. Please try again.');
+      return;
+    }
+
+    abortStroke();
+    app.swingBaseline = baseline.precincts;
+    app.state = { ...baseline, assignments: app.state.assignments, layoutKey: current.layoutKey };
+    showEditMessage(null);
+    setSwing(app.swing);
+    renderCaption(false);
+    setAddress('state', current.preset);
+  }
+
+  // Keep the starting map and its election year in the address.
   function setAddress(name, value) {
     const url = new URL(window.location.href);
     url.searchParams.delete('seed');
     url.searchParams.delete('custom');
     url.searchParams.delete('state');
+    url.searchParams.delete('year');
+    if (name === 'state' && app.state.electionYear === 2020) url.searchParams.set('year', '2020');
     url.searchParams.set(name, value);
     window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`);
   }
 
   // The link recreates the starting map. Save map keeps the drawn districts as well.
-  function renderCaption() {
+  function renderCaption(resetFocus = true) {
     const { state } = app;
     const link = document.createElement('a');
     const presetId = isPresetState(state.preset) ? state.preset : '';
     if (elements.presetPicker) elements.presetPicker.value = presetId;
-    if (elements.mapFocus) {
+    if (elements.electionYear) {
+      elements.electionYear.hidden = !presetId || !state.countyResults;
+      elements.electionYear.value = String(state.electionYear ?? 2024);
+    }
+    if (elements.mapFocus && resetFocus) {
       elements.mapFocus.hidden = !state.places?.length;
       elements.mapFocus.replaceChildren(new Option('Whole state', ''), ...(state.places ?? []).map(([name], i) => new Option(name, String(i))));
       mapView.focusMap(null);
     }
     if (elements.notice) {
       if (state.countyResults) {
-        elements.notice.textContent = '2024 Harris and Trump totals are exact by county. Local shares are modeled using density and location.';
+        const democrat = state.electionYear === 2020 ? 'Biden' : 'Harris';
+        elements.notice.textContent = `${state.electionYear} ${democrat} and Trump totals come from county returns. Local shares are modeled using density and location.`;
       } else if (state.electionYear === 2024) {
         elements.notice.textContent = 'The starting statewide totals use 2024 Harris and Trump votes from the FEC. Local votes are modeled across grouped 2020 Census voting districts.';
       } else if (state.geographic) {
@@ -772,7 +804,8 @@ export function createApp(root, {
       }
     }
     if (presetId) {
-      link.href = `?state=${presetId}`;
+      const year = state.electionYear === 2020 ? '&year=2020' : '';
+      link.href = `?state=${presetId}${year}`;
       link.textContent = 'map link';
     } else if (state.custom) {
       link.href = `?custom=${encodeURIComponent(state.seed)}`;
@@ -781,7 +814,7 @@ export function createApp(root, {
       link.href = `?seed=${encodeURIComponent(state.seed)}`;
       link.textContent = `seed ${state.seed}`;
     }
-    const label = presetId ? `${state.name} · ${state.countyResults ? '2024 county results' : state.electionYear === 2024 ? '2024 two-party baseline' : 'simulated votes'}` : state.custom ? 'A custom state' : `The fictional state of ${state.name}`;
+    const label = presetId ? `${state.name} · ${state.countyResults ? `${state.electionYear} county results` : state.electionYear === 2024 ? '2024 two-party baseline' : 'simulated votes'}` : state.custom ? 'A custom state' : `The fictional state of ${state.name}`;
     const units = state.geographic ? 'areas' : 'precincts';
     elements.caption.replaceChildren(document.createTextNode(`${label} · ${state.precincts.length} ${units} · ${state.districtCount} districts · `), link);
   }
@@ -809,6 +842,7 @@ export function createApp(root, {
       elements.presetPicker.value = app.state?.preset ?? '';
     }
   });
+  elements.electionYear?.addEventListener('change', () => changeElectionYear(Number(elements.electionYear.value)));
   if (!(preset && loadPreset(preset)) && !(custom && loadCustom(custom))) {
     load(seed ?? createSeed());
     if (preset) showEditMessage('That state map is unavailable, so here is a new random map.');
@@ -914,6 +948,7 @@ if (document.body?.dataset.autostart === 'true') {
     seed: getSeedFromUrl(),
     custom: getCustomCodeFromUrl(),
     preset: new URLSearchParams(window.location.search).get('state'),
+    electionYear: new URLSearchParams(window.location.search).get('year') === '2020' ? 2020 : 2024,
   });
   window.gerryApp = instance;
   createSavedMaps(document.querySelector('[data-role="app"]'), instance);

@@ -3,8 +3,9 @@ this is readme for gerry the salmander
 ## Real state maps
 
 The Arizona, Arkansas, Georgia, Illinois, Kentucky, Missouri, and Texas presets group neighboring 2020 Census voting districts
-within counties. They use [2024 county returns](https://github.com/tonmcg/US_County_Level_Election_Results_08-24)
-for Harris and Trump. Turnout follows 2020 Census population. Local shares use relative density,
+within counties. They use [2020 and 2024 county returns](https://github.com/tonmcg/US_County_Level_Election_Results_08-24)
+for Biden and Trump or Harris and Trump, respectively. Use the election year selector
+to compare results on the same district lines. Turnout follows 2020 Census population. Local shares use relative density,
 location and seeded variation calibrated separately to each county. These estimates
 preserve county and statewide counts. Boundary details are simplified for the game view. Small areas
 separated by water are linked to a nearby region for play.

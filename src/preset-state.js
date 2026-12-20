@@ -10,11 +10,13 @@ import arkansas from './preset-data/arkansas.js';
 import missouri from './preset-data/missouri.js';
 import texas from './preset-data/texas.js';
 import texasPlan from './preset-data/texas-plan.js';
+import texasPlan2020 from './preset-data/texas-plan-2020.js';
 
 const PRESET_STATES = Object.freeze({ illinois, georgia, kentucky, arizona, arkansas, missouri, texas });
 const precinctId = index => `p${index + 1}`;
 
 import { countyVotes } from './preset-data/county-votes.js';
+import { countyVotes2020 } from './preset-data/county-votes-2020.js';
 
 // Allocate rounding differences by largest remainder, keeping the county count exact.
 function distribute(weights, target) {
@@ -43,19 +45,20 @@ function referenceFor(random, points, neighbors, totals, districtCount) {
   throw new Error('Could not balance the geographic preset');
 }
 
-export function generatePresetState(id) {
+export function generatePresetState(id, electionYear = 2024) {
   if (!isPresetState(id)) throw new Error('Unknown state preset');
   const { name, outline, regions, counties, places, districtCount, squareMilesPerPixel } = PRESET_STATES[id];
+  const returns = electionYear === 2020 ? countyVotes2020 : countyVotes;
   const seed = `${id}-preset-v2`;
   const random = createRandom(seed);
   const points = regions.map(([, , , center]) => center);
   const neighbors = regions.map(([, , , , adjacent]) => adjacent);
   const totals = Array(regions.length).fill(0);
   const sideA = Array(regions.length).fill(0);
-  for (const [county, [harris, trump]] of Object.entries(countyVotes[id])) {
+  for (const [county, [democratic, republican]] of Object.entries(returns[id])) {
     const indices = counties.flatMap((code, index) => code === county ? [index] : []);
     const weights = indices.map(i => regions[i][1]);
-    const turnout = distribute(weights, harris + trump);
+    const turnout = distribute(weights, democratic + republican);
     // Compare density locally so urban neighborhoods and rural towns can
     // differ even when their county as a whole leans strongly to one side.
     const localDensity = indices.map((i, j) => turnout[j] / regions[i][2]);
@@ -66,15 +69,16 @@ export function generatePresetState(id) {
       totals: turnout,
       densityIndex: localDensity.map(value => value / median),
     };
-    const model = splitVoters(layout, createRandom(`${seed}|${county}`), { target: harris / (harris + trump) });
-    const democrats = distribute(model.sideA, harris);
+    const model = splitVoters(layout, createRandom(`${seed}|${county}`), { target: democratic / (democratic + republican) });
+    const democrats = distribute(model.sideA, democratic);
     indices.forEach((index, j) => {
       sideA[index] = democrats[j];
       totals[index] = turnout[j];
     });
   }
   const statewideShareA = sideA.reduce((a, b) => a + b) / totals.reduce((a, b) => a + b);
-  const reference = id === 'texas' ? { plan: texasPlan } : referenceFor(random, points, neighbors, totals, districtCount);
+  const texasReference = electionYear === 2020 ? texasPlan2020 : texasPlan;
+  const reference = id === 'texas' ? { plan: texasReference } : referenceFor(random, points, neighbors, totals, districtCount);
   const density = regions.map(([, , area], i) => totals[i] / (area * squareMilesPerPixel));
   const medianDensity = [...density].sort((a, b) => a - b)[Math.floor(density.length / 2)];
   const densityIndex = density.map(value => value / medianDensity);
@@ -104,7 +108,7 @@ export function generatePresetState(id) {
     }),
     preset: id,
     geographic: true,
-    electionYear: 2024,
+    electionYear,
     countyResults: true,
     outlineRings: outline.slice(1),
     places,

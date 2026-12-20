@@ -1,4 +1,5 @@
 import { countyVotes } from '../src/preset-data/county-votes.js';
+import { countyVotes2020 } from '../src/preset-data/county-votes-2020.js';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { applyPrecinctEdit, getPlanStatus, summarizeDistricts } from '../src/districts.js';
@@ -47,3 +48,32 @@ for (const [id, districtCount, city] of [['illinois', 17, 'Chicago'], ['georgia'
     assert.equal(restored.state.assignments[precinct.id], 1);
   });
 }
+
+test('2020 baselines use their own county returns and can be balanced and saved with the same map geometry', () => {
+  for (const [id, returns] of Object.entries(countyVotes2020)) {
+    const previous = generatePresetState(id);
+    const state = generatePresetState(id, 2020);
+    assert.equal(state.electionYear, 2020);
+    assert.equal(previous.electionYear, 2024);
+    assert.equal(state.districtCount, previous.districtCount);
+    assert.deepEqual(state.grid, previous.grid);
+    assert.deepEqual(Object.keys(state.assignments), Object.keys(previous.assignments));
+
+    const counts = {};
+    for (const p of state.precincts) {
+      counts[p.county] ??= [0, 0];
+      counts[p.county][0] += p.sideAVoters;
+      counts[p.county][1] += p.sideBVoters;
+    }
+    assert.deepEqual(counts, returns);
+    assert.notEqual(state.statewideShareA, previous.statewideShareA);
+
+    const completed = { ...state, assignments: state.referencePlan };
+    completed.districts = summarizeDistricts(completed);
+    assert.ok(getPlanStatus(completed).valid, id);
+    const snapshot = captureMap(completed, state.precincts, 0, MATCHUPS[0].id);
+    const restored = restoreMap(snapshot);
+    assert.equal(restored.state.electionYear, 2020);
+    assert.deepEqual(restored.state.assignments, completed.assignments);
+  }
+});
