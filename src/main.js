@@ -2,6 +2,7 @@ import { applyElectionSwing, normalizeSwing } from './election-swing.js';
 import { captureMap, restoreMap } from './map-save.js';
 import { createSavedMaps } from './ui/saved-maps.js';
 import { createHelp } from './ui/help.js';
+import { createElectionSimulator } from './ui/election-simulator.js';
 import { generateState } from './state-generator.js';
 import { generatePresetState, isPresetState } from './preset-state.js';
 import { applyPrecinctEdit, getControlTotal, getPlanStatus, reassignPrecinct, summarizeDistricts } from './districts.js';
@@ -91,6 +92,12 @@ export function createApp(root, {
   };
 
   const help = createHelp(root);
+  createElectionSimulator(root, () => {
+    if (app.mode !== 'view' || !app.state) return null;
+    abortStroke();
+    tooltip.hide();
+    return { state: app.state, matchup: app.matchup };
+  });
   const tooltip = createTooltip(elements.tooltip);
 
   function districtFor(precinctId) {

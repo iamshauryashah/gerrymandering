@@ -101,6 +101,7 @@
               <input type="range" id="swing-slider" data-role="swing-slider" min="-6" max="6" step="0.1" value="0" aria-describedby="swing-help">
               <output for="swing-slider" data-role="swing-output" aria-live="polite">Original votes (0 points)</output>
               <p id="swing-help">Shift each precinct’s vote share by up to 6 percentage points. Voter totals and your districts stay the same. Shares stop at 0% and 100%.</p>
+              <button type="button" class="simulation-open" data-role="simulation-open" aria-haspopup="dialog" aria-controls="gerry-simulator">Test districts</button>
             </section>
 
             <section class="districts" aria-labelledby="districts-heading">
@@ -203,6 +204,7 @@
         <section aria-labelledby="help-swing">
           <h3 id="help-swing">Try an election swing</h3>
           <p>Move the Election swing slider up to <strong>6 percentage points toward either side</strong>, in 0.1-point steps. It shifts each precinct's vote share while keeping voter totals, map shapes, and your district boundaries. Shares stop at 0% and 100%. Reset restores the original votes.</p>
+          <p>Use <strong>Test districts</strong> to simulate elections on the same district lines. Each run combines one statewide swing with separate random shifts in each precinct. The chart shows how often each side wins each seat count.</p>
         </section>
         <section aria-labelledby="help-build">
           <h3 id="help-build">Build a state or start fresh</h3>
@@ -217,6 +219,33 @@
         </section>
         <p class="help-challenge"><strong>Gerry's challenge:</strong> Can a side win more districts even when it has fewer voters statewide? Try it, then redraw the same map for the other side.</p>
       </div>
+    </dialog>
+    <dialog class="simulation-dialog" id="gerry-simulator" data-role="simulation-dialog" aria-labelledby="simulation-heading">
+      <div class="maps-dialog-heading">
+        <h2 id="simulation-heading">Election simulator</h2>
+        <button type="button" data-role="simulation-close" aria-label="Close election simulator">Close</button>
+      </div>
+      <p data-role="simulation-scope"></p>
+      <form>
+        <p>Each run draws one statewide shift and a separate shift for every precinct. Both can favor either side. District lines and turnout stay fixed.</p>
+        <div class="simulation-settings">
+          <label>Statewide swing (± points)
+            <input type="number" min="0" step="0.5" value="4" required>
+          </label>
+          <label>Precinct swing (± points)
+            <input type="number" min="0" step="0.5" value="8" required>
+          </label>
+          <button type="submit">Run simulations</button>
+        </div>
+      </form>
+      <section data-role="simulation-results" hidden>
+        <p data-role="simulation-summary" role="status"></p>
+        <table class="simulation-chart">
+          <caption>Share of simulations by seats won</caption>
+          <thead></thead>
+          <tbody></tbody>
+        </table>
+      </section>
     </dialog>
     <dialog class="maps-dialog" data-role="maps-dialog" aria-labelledby="maps-heading">
       <div class="maps-dialog-heading"><h2 id="maps-heading">My maps</h2><button type="button" data-role="maps-close" aria-label="Close saved maps">Close</button></div>
