@@ -719,3 +719,18 @@ button:focus-visible,
 .district-shapes canvas { width: min(100%, 72px); height: auto; display: block; }
 .district-shapes meter::-webkit-meter-optimum-value { background: #186465; }
 .district-shapes meter::-moz-meter-bar { background: #186465; }
+
+.house-link {
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 12px;
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  color: var(--accent);
+  background: var(--card);
+  font-weight: 650;
+  text-decoration: none;
+}
+.house-link:hover { background: var(--accent-soft); }
+.house-link:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }

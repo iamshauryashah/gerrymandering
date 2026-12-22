@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>U.S. House Districts | Gerry the Salamander</title>
+  <meta name="description" content="Explore all 435 voting U.S. House districts and compare their compactness in Gerry the Salamander.">
+  <link rel="icon" href="/favicon-32.png" type="image/png">
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/house-map.css">
+</head>
+<body>
+  <main class="house-page">
+    <header class="house-header">
+      <a href="/">← Back to Gerry</a>
+      <h1>U.S. House districts</h1>
+      <p>435 voting districts · 50 states · 119th Congress</p>
+    </header>
+    <section class="house-card" aria-label="Congressional district explorer">
+      <div class="house-controls">
+        <label>State<select id="house-state" disabled><option value="">All states</option></select></label>
+        <label>District<select id="house-district" disabled><option value="">Select a state first</option></select></label>
+        <div class="house-zoom" role="group" aria-label="Map controls">
+          <button id="house-out" type="button" aria-label="Zoom out" disabled>−</button>
+          <button id="house-in" type="button" aria-label="Zoom in" disabled>+</button>
+          <button id="house-reset" type="button" disabled>Reset map</button>
+        </div>
+      </div>
+      <p id="house-hint">Click a district or choose one from the menus. Drag to pan. Use + and − to zoom.</p>
+      <canvas id="house-map" width="1000" height="620" tabindex="0" aria-label="Map of 435 voting U.S. House districts" aria-describedby="house-hint"></canvas>
+      <p id="house-selection" role="status">Loading congressional districts…</p>
+    </section>
+    <p class="house-source">Boundaries are simplified for display. Alaska and the main Hawaiian islands appear in insets at different scales. The compactness score compares a district’s area with its perimeter. A circle scores 100. <a href="https://www.census.gov/geographies/mapping-files/2025/geo/carto-boundary-file.html">U.S. Census Bureau boundary data</a></p>
+  </main>
+  <script type="module" src="/src/ui/house-map.js"></script>
+  <script defer src="https://feedback.shauryaswebsites.com/widget.js"></script>
+  <script defer src="https://navigation.shauryaswebsites.com/launcher.js"></script>
+  <script defer src="https://auth.shauryaswebsites.com/widget.js"></script>
+</body>
+</html>

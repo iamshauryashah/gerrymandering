@@ -1,0 +1,38 @@
+.house-page { max-width: 1150px; margin: auto; padding: clamp(12px, 3vw, 32px); }
+.house-header { padding-right: 105px; }
+.house-header h1 { text-align: left; margin-top: 10px; }
+.house-header p, #house-hint, .house-source { color: var(--muted); font-size: .94rem; }
+.house-page a { color: var(--accent); font-weight: 650; }
+.house-card {
+  border: 1px solid #d6e0dd;
+  border-radius: var(--radius);
+  background: var(--card);
+  padding: clamp(10px, 2vw, 18px);
+}
+.house-controls { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: end; }
+.house-controls label { display: grid; gap: 3px; font-weight: 650; }
+.house-controls select, .house-controls button {
+  min-height: 38px;
+  border: 1px solid #879a97;
+  border-radius: 7px;
+  padding: 4px 8px;
+  color: var(--ink);
+  background: var(--card);
+  font: inherit;
+}
+.house-controls button { min-width: 40px; cursor: pointer; }
+.house-controls button:disabled { opacity: .5; cursor: default; }
+.house-zoom { display: flex; gap: 5px; }
+#house-hint { margin: 12px 0 8px; }
+#house-map {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 8px;
+  background: #edf4f6;
+  touch-action: none;
+  cursor: grab;
+}
+#house-map.is-dragging { cursor: grabbing; }
+#house-selection { margin: 12px 0 0; font-weight: 650; }
+.house-page :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
