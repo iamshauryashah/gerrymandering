@@ -1,5 +1,5 @@
-import { DEFAULT_BALANCE_RATIO } from './districts.js';
-import { countyTurnout, presetReturns, presetSeed } from './preset-state.js';
+import { DEFAULT_BALANCE_RATIO, summarizeDistricts } from './districts.js';
+import { countyTurnout, generatePresetState, presetReturns, presetSeed } from './preset-state.js';
 
 export function validateHousePlan(id, data, plan) {
   if (!plan || plan.seed !== presetSeed(id) || ![2020, 2024].includes(plan.year)) return false;
@@ -31,4 +31,15 @@ export function validateHousePlan(id, data, plan) {
     indices.forEach((index, i) => { votes[assignments[index] - 1] += turnout[i]; });
   }
   return Math.max(...votes) <= Math.min(...votes) * (1 + DEFAULT_BALANCE_RATIO);
+}
+
+export function restoreHousePlan(id, data, plan) {
+  if (plan?.state !== id || !validateHousePlan(id, data, plan)) {
+    throw new Error('This plan does not match the current state map.');
+  }
+  const state = generatePresetState(id, plan.year, data);
+  state.assignments = Object.fromEntries(state.precincts.map((precinct, index) =>
+    [precinct.id, plan.assignments[index]]));
+  state.districts = summarizeDistricts(state);
+  return state;
 }

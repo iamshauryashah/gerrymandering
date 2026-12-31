@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { generatePresetState } from '../src/preset-state.js';
+import { generatePresetState, loadPresetData } from '../src/preset-state.js';
+import { restoreHousePlan } from '../src/house-plan.js';
 import { DatabaseSync } from 'node:sqlite';
 import { generateState } from '../src/state-generator.js';
 import { buildCustomState, createPlan, addCity } from '../src/custom-state.js';
@@ -177,6 +178,16 @@ test('profile House plans are private, validate canonical state districts, and r
   const added = await put('illinois', draft);
   assert.equal(added.status, 200);
   const { revision } = await added.json();
+  const individual = await fetchPlan('illinois');
+  assert.equal(individual.status, 200);
+  assert.equal(individual.headers.get('cache-control'), 'no-store');
+  const plan = await individual.json();
+  const restored = restoreHousePlan('illinois', await loadPresetData('illinois'), plan);
+  assert.equal(restored.electionYear, 2020);
+  assert.deepEqual(restored.assignments, state.referencePlan);
+  assert.ok(restored.districts.every(district => district.precinctIds.length > 0));
+  assert.equal((await fetchPlan('illinois', { user: null })).status, 401);
+  assert.equal((await fetchPlan('illinois', { user: 'bob' })).status, 404);
   assert.equal((await put('california', california)).status, 200);
   assert.deepEqual((await (await fetchPlan('', { user: 'bob' })).json()).plans, []);
   assert.equal((await fetchPlan('illinois', { user: 'bob', method: 'DELETE', headers: { 'If-Match': revision } })).status, 409);
@@ -190,6 +201,7 @@ test('profile House plans are private, validate canonical state districts, and r
   assert.equal((await fetchPlan('illinois', {
     method: 'DELETE', headers: { 'If-Match': current.plans[1].revision },
   })).status, 200);
+  assert.equal((await fetchPlan('illinois')).status, 404);
   assert.deepEqual((await (await fetchPlan('')).json()).plans.map(plan => plan.state), ['california']);
   assert.deepEqual((await (await worker.fetch(request('/api/maps'), env)).json()).maps, []);
 });

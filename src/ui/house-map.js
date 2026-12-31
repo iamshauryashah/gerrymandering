@@ -13,6 +13,7 @@ const status = element('selection');
 const profileStatus = element('profile-status');
 const login = element('profile-login');
 const restore = element('restore');
+const openPlan = element('open-plan');
 const zoomIn = element('in');
 const zoomOut = element('out');
 const reset = element('reset');
@@ -134,7 +135,9 @@ function initialize({ states, districts: records, outlines }) {
     selected = null;
     statePicker.value = code;
     const entries = districtsFor(code);
-    restore.hidden = !personal.has(code);
+    const plan = personal.get(code)?.plan;
+    restore.hidden = openPlan.hidden = !plan;
+    if (plan) openPlan.href = `/?state=${encodeURIComponent(plan.state)}&house-plan=1`;
     districtPicker.replaceChildren(new Option(code ? 'Choose a district' : 'Select a state first', ''));
     for (const district of entries) districtPicker.add(new Option(districtName(district), district.key));
     districtPicker.disabled = !code;

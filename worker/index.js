@@ -44,7 +44,7 @@ export default {
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
     const house = /^\/api\/house-plans(?:\/([a-z-]+))?$/.exec(url.pathname);
     if (!house && !/^\/api\/maps(?:\/[a-f0-9-]{36})?$/.test(url.pathname)) return error('Not found.', 404);
-    const methods = house ? (house[1] ? ['PUT', 'DELETE'] : ['GET']) : ['GET', 'POST', 'DELETE'];
+    const methods = house ? (house[1] ? ['GET', 'PUT', 'DELETE'] : ['GET']) : ['GET', 'POST', 'DELETE'];
     if (!methods.includes(request.method)) return error('Method not allowed.', 405);
     const origin = request.headers.get('origin');
     // No cross-origin API access, and mutations always require an exact origin.
@@ -93,8 +93,13 @@ export class SavedMaps {
 
   async housePlans(request, id) {
     if (request.method === 'GET') {
+      const decode = row => ({ state: row.state, revision: row.revision, ...JSON.parse(row.plan) });
+      if (id) {
+        const row = this.sql.exec('SELECT state, revision, plan FROM house_plans WHERE state = ?', id).toArray()[0];
+        return row ? json(decode(row)) : error('This state has no plan on your U.S. House map.', 404);
+      }
       const rows = this.sql.exec('SELECT state, revision, plan FROM house_plans ORDER BY state').toArray();
-      return json({ plans: rows.map(row => ({ state: row.state, revision: row.revision, ...JSON.parse(row.plan) })) });
+      return json({ plans: rows.map(decode) });
     }
     if (!isPresetState(id)) return error('Choose a playable real state.', 404);
     try {

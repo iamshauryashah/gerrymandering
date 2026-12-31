@@ -1,7 +1,8 @@
 import { applyElectionSwing, normalizeSwing } from './election-swing.js';
 import { captureMap, restoreMap } from './map-save.js';
 import { createSavedMaps } from './ui/saved-maps.js';
-import { connectHouseEditor } from './ui/house-profile.js';
+import { connectHouseEditor, houseProfileRequest } from './ui/house-profile.js';
+import { restoreHousePlan } from './house-plan.js';
 import { createHelp } from './ui/help.js';
 import { createElectionSimulator } from './ui/election-simulator.js';
 import { generateState } from './state-generator.js';
@@ -39,7 +40,7 @@ const BUILD_MESSAGES = {
 };
 
 export function createApp(root, {
-  seed, custom, preset, electionYear = 2024, confirm = (text) => window.confirm(text), buildState = buildCustomState, makeOutlineSeed = createSeed, makeState = generateState,
+  seed, custom, preset, fromHouse = false, electionYear = 2024, confirm = (text) => window.confirm(text), buildState = buildCustomState, makeOutlineSeed = createSeed, makeState = generateState,
 } = {}) {
   const $ = (role) => root.querySelector(`[data-role="${role}"]`);
   const elements = {
@@ -737,7 +738,7 @@ export function createApp(root, {
 
   let presetRequest = 0;
 
-  async function loadPreset(id, year = app.state?.electionYear ?? electionYear) {
+  async function loadPreset(id, year = app.state?.electionYear ?? electionYear, openFromHouse = false) {
     if (!isPresetState(id) || app.mode === 'build') return false;
     if (app.state?.preset === id) {
       presetRequest += 1;
@@ -751,14 +752,18 @@ export function createApp(root, {
     let state;
     try {
       showEditMessage(`Loading ${presetNames[id]}…`);
-      const data = await loadPresetData(id);
+      const [data, plan] = await Promise.all([
+        loadPresetData(id),
+        openFromHouse ? houseProfileRequest(id) : null,
+      ]);
       if (request !== presetRequest) return false;
       if (app.state !== previous || app.mode !== 'view') {
         if (elements.editMessage?.textContent === `Loading ${presetNames[id]}…`) showEditMessage(null);
         return false;
       }
-      state = generatePresetState(id, year, data);
+      state = openFromHouse ? restoreHousePlan(id, data, plan) : generatePresetState(id, year, data);
     } catch (error) {
+      if (openFromHouse) throw error;
       console.error(error);
       if (request === presetRequest && app.state === previous) {
         showEditMessage('This state map could not be loaded. Please try again.');
@@ -768,7 +773,7 @@ export function createApp(root, {
     elements.error.hidden = true;
     elements.layout.hidden = false;
     showState(state);
-    setAddress('state', id);
+    setAddress('state', id, openFromHouse);
     return true;
   }
 
@@ -796,16 +801,18 @@ export function createApp(root, {
     showEditMessage(null);
     setSwing(app.swing);
     renderCaption(false);
-    setAddress('state', current.preset);
+    setAddress('state', current.preset, new URLSearchParams(window.location.search).get('house-plan') === '1');
   }
 
   // Keep the starting map and its election year in the address.
-  function setAddress(name, value) {
+  function setAddress(name, value, housePlan = false) {
     const url = new URL(window.location.href);
     url.searchParams.delete('seed');
     url.searchParams.delete('custom');
     url.searchParams.delete('state');
     url.searchParams.delete('year');
+    url.searchParams.delete('house-plan');
+    if (housePlan) url.searchParams.set('house-plan', '1');
     if (name === 'state' && app.state.electionYear === 2020) url.searchParams.set('year', '2020');
     url.searchParams.set(name, value);
     window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`);
@@ -889,7 +896,18 @@ export function createApp(root, {
   async function showInitialMap() {
     if (preset && isPresetState(preset)) {
       const request = presetRequest + 1;
-      if (await loadPreset(preset) || request !== presetRequest) return;
+      try {
+        if (await loadPreset(preset, electionYear, fromHouse) || request !== presetRequest) return;
+      } catch (error) {
+        if (request !== presetRequest || app.state || app.mode !== 'view') return;
+        if (await loadPreset(preset)) {
+          const message = error.status === 401 ? 'Sign in, then reopen your plan from the U.S. House map.'
+            : error.status === 404 ? 'Your profile has no U.S. House plan for this state.'
+            : 'Your U.S. House plan could not be opened. Try opening it again from the U.S. House map.';
+          showEditMessage(message);
+          return;
+        }
+      }
     }
     if (app.state || app.mode === 'build' || (custom && loadCustom(custom))) return;
     load(seed ?? createSeed());
@@ -1013,6 +1031,7 @@ if (document.body?.dataset.autostart === 'true') {
     seed: getSeedFromUrl(),
     custom: getCustomCodeFromUrl(),
     preset: new URLSearchParams(window.location.search).get('state'),
+    fromHouse: new URLSearchParams(window.location.search).get('house-plan') === '1',
     electionYear: new URLSearchParams(window.location.search).get('year') === '2020' ? 2020 : 2024,
   });
   window.gerryApp = instance;
