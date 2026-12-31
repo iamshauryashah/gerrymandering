@@ -1,9 +1,15 @@
+import { houseProfileRequest, openHouseSignIn } from './house-profile.js';
+import { makeHousePlanShapes } from './house-plan-shapes.js';
+
 const element = id => document.getElementById(`house-${id}`);
 const canvas = element('map');
 const context = canvas.getContext('2d');
 const statePicker = element('state');
 const districtPicker = element('district');
 const status = element('selection');
+const profileStatus = element('profile-status');
+const login = element('profile-login');
+const restore = element('restore');
 const zoomIn = element('in');
 const zoomOut = element('out');
 const reset = element('reset');
@@ -16,8 +22,13 @@ function initialize({ states, districts: records, outlines }) {
     code, number, score, bounds, shape: new Path2D(path), key: `${code}-${number}`,
   }));
   const borders = outlines.map(path => new Path2D(path));
-  const byState = new Map(Object.keys(states).map(code => [code, districts.filter(d => d.code === code)]));
-  const boundsByState = new Map([...byState].map(([code, entries]) => [code, [
+  const originals = new Map(Object.keys(states).map(code => [code, districts.filter(d => d.code === code)]));
+  const slug = name => name.toLowerCase().replaceAll(' ', '-');
+  const codes = new Map(Object.entries(states).map(([code, name]) => [slug(name), code]));
+  let personal = new Map();
+  let profileGeneration = 0;
+  const districtsFor = code => personal.get(code)?.districts ?? originals.get(code) ?? [];
+  const boundsByState = new Map([...originals].map(([code, entries]) => [code, [
     Math.min(...entries.map(d => d.bounds[0])),
     Math.min(...entries.map(d => d.bounds[1])),
     Math.max(...entries.map(d => d.bounds[2])),
@@ -43,15 +54,28 @@ function initialize({ states, districts: records, outlines }) {
     const top = -view.y / view.scale;
     const right = left + width / view.scale;
     const bottom = top + height / view.scale;
-    for (const district of districts) {
+    function drawDistrict(district) {
       const [x1, y1, x2, y2] = district.bounds;
-      if (x2 < left || x1 > right || y2 < top || y1 > bottom) continue;
+      if (x2 < left || x1 > right || y2 < top || y1 > bottom) return;
       context.fillStyle = district === selected ? '#22a89b'
-        : district.code === statePicker.value ? '#acdcd5' : '#d0e7e2';
+        : district.custom ? '#a8ded8' : district.code === statePicker.value ? '#acdcd5' : '#d0e7e2';
       context.fill(district.shape, 'evenodd');
       context.strokeStyle = '#547b77';
       context.lineWidth = 0.62 / view.scale;
-      context.stroke(district.shape);
+      context.stroke(district.border ?? district.shape);
+    }
+    for (const district of districts) {
+      if (!personal.has(district.code)) drawDistrict(district);
+    }
+    for (const plan of personal.values()) {
+      const [x1, y1, x2, y2] = plan.frame;
+      if (x2 < left || x1 > right || y2 < top || y1 > bottom) continue;
+      context.save();
+      context.clip(plan.clip, 'evenodd');
+      context.fillStyle = '#a8ded8';
+      context.fillRect(x1, y1, x2 - x1, y2 - y1);
+      for (const district of plan.districts) drawDistrict(district);
+      context.restore();
     }
     context.lineWidth = 1.35 / view.scale;
     context.strokeStyle = '#2a5a57';
@@ -59,7 +83,10 @@ function initialize({ states, districts: records, outlines }) {
     if (selected) {
       context.strokeStyle = '#073e3a';
       context.lineWidth = 2 / view.scale;
-      context.stroke(selected.shape);
+      context.save();
+      if (selected.clip) context.clip(selected.clip, 'evenodd');
+      context.stroke(selected.border ?? selected.shape);
+      context.restore();
     }
     if (view.scale < 1.5) {
       context.fillStyle = '#345c58';
@@ -98,12 +125,13 @@ function initialize({ states, districts: records, outlines }) {
   function pickState(code) {
     selected = null;
     statePicker.value = code;
-    const entries = byState.get(code) ?? [];
+    const entries = districtsFor(code);
+    restore.hidden = !personal.has(code);
     districtPicker.replaceChildren(new Option(code ? 'Choose a district' : 'Select a state first', ''));
     for (const district of entries) districtPicker.add(new Option(districtName(district), district.key));
     districtPicker.disabled = !code;
     status.textContent = code
-      ? `${states[code]} · ${entries.length} voting ${entries.length === 1 ? 'district' : 'districts'}`
+      ? `${states[code]} · ${entries.length} voting ${entries.length === 1 ? 'district' : 'districts'}${personal.has(code) ? ' · Your plan' : ''}`
       : 'Showing all 435 voting districts.';
     scheduleDraw();
   }
@@ -112,7 +140,8 @@ function initialize({ states, districts: records, outlines }) {
     if (statePicker.value !== district.code) pickState(district.code);
     selected = district;
     districtPicker.value = district.key;
-    status.textContent = `${states[district.code]} · ${districtName(district)} · Compactness ${district.score} / 100`;
+    const compactness = district.score === undefined ? '' : ` · Compactness ${district.score} / 100`;
+    status.textContent = `${states[district.code]} · ${districtName(district)}${district.custom ? ' · Your plan' : ''}${compactness}`;
     scheduleDraw();
   }
 
@@ -128,7 +157,7 @@ function initialize({ states, districts: records, outlines }) {
     fit(boundsByState.get(code), maxZoom);
   });
   districtPicker.addEventListener('change', () => {
-    const district = byState.get(statePicker.value).find(d => d.key === districtPicker.value);
+    const district = districtsFor(statePicker.value).find(d => d.key === districtPicker.value);
     if (!district) {
       pickState(statePicker.value);
       fit(boundsByState.get(statePicker.value), maxZoom);
@@ -169,8 +198,10 @@ function initialize({ states, districts: records, outlines }) {
     const y = (screenY - view.y) / view.scale;
     context.save();
     context.resetTransform();
-    const district = districts.find(({ bounds: [x1, y1, x2, y2], shape }) =>
-      x >= x1 && x <= x2 && y >= y1 && y <= y2 && context.isPointInPath(shape, x, y, 'evenodd'));
+    const visibleDistricts = [...originals.keys()].flatMap(districtsFor);
+    const district = visibleDistricts.find(({ bounds: [x1, y1, x2, y2], shape, clip }) =>
+      x >= x1 && x <= x2 && y >= y1 && y <= y2 && context.isPointInPath(shape, x, y, 'evenodd') &&
+      (!clip || context.isPointInPath(clip, x, y, 'evenodd')));
     context.restore();
     if (district) selectDistrict(district);
   });
@@ -190,8 +221,81 @@ function initialize({ states, districts: records, outlines }) {
     event.preventDefault();
   });
 
+  function updatePersonal(plans) {
+    personal = plans;
+    for (const option of statePicker.options) {
+      if (option.value) option.textContent = `${states[option.value]}${personal.has(option.value) ? ' · Your plan' : ''}`;
+    }
+    const previousKey = selected?.key;
+    pickState(statePicker.value);
+    const match = districtsFor(statePicker.value).find(district => district.key === previousKey);
+    if (match) selectDistrict(match);
+  }
+
+  async function refreshProfile(clearFirst = false) {
+    const token = ++profileGeneration;
+    if (clearFirst) updatePersonal(new Map());
+    login.hidden = true;
+    profileStatus.textContent = 'Checking your profile for state plans…';
+    try {
+      const { plans } = await houseProfileRequest();
+      if (token !== profileGeneration) return;
+      const presets = plans.length ? await import('../preset-state.js') : null;
+      if (token !== profileGeneration) return;
+      const replacements = await Promise.allSettled(plans.map(async plan => {
+        const code = codes.get(plan.state);
+        const data = await presets.loadPresetData(plan.state);
+        if (!code || plan.seed !== presets.presetSeed(plan.state) || plan.assignments.length !== data.regions.length ||
+            originals.get(code).length !== data.districtCount) throw new Error('This state plan needs to be updated');
+        return [code, {
+          ...makeHousePlanShapes(code, data, plan, boundsByState.get(code), originals.get(code)), plan,
+        }];
+      }));
+      if (token !== profileGeneration) return;
+      const available = replacements.filter(result => result.status === 'fulfilled').map(result => result.value);
+      const count = available.length;
+      updatePersonal(new Map(available));
+      profileStatus.textContent = replacements.length !== count
+        ? 'Some profile plans could not be shown. Open those state maps in Gerry and add them again.'
+        : count
+          ? `${count} ${count === 1 ? 'state uses your districts' : 'states use your districts'}.`
+          : 'Finish a real-state plan in Gerry and add it here from your profile.';
+    } catch (error) {
+      if (token !== profileGeneration) return;
+      if (error.status === 401) updatePersonal(new Map());
+      login.hidden = error.status !== 401;
+      profileStatus.textContent = login.hidden ? error.message : 'Sign in to see the districts saved to your profile.';
+    }
+  }
+
+  login.addEventListener('click', openHouseSignIn);
+  restore.addEventListener('click', async () => {
+    const replacement = personal.get(statePicker.value);
+    if (!replacement || !window.confirm(`Restore the original districts for ${states[statePicker.value]} on your U.S. House map?`)) return;
+    const token = profileGeneration;
+    restore.disabled = true;
+    try {
+      await houseProfileRequest(replacement.plan.state, { method: 'DELETE', revision: replacement.plan.revision });
+      if (token === profileGeneration) await refreshProfile();
+    } catch (error) {
+      if (token === profileGeneration) {
+        if (error.status === 401) updatePersonal(new Map());
+        profileStatus.textContent = error.message;
+      }
+    } finally {
+      restore.disabled = false;
+    }
+  });
+
+  window.addEventListener('shaurya:auth-changed', () => void refreshProfile(true));
+  window.addEventListener('pageshow', event => { if (event.persisted) void refreshProfile(true); });
   statePicker.disabled = reset.disabled = false;
-  resetView();
+  const initial = codes.get(new URLSearchParams(location.search).get('state'));
+  if (initial) {
+    pickState(initial);
+    fit(boundsByState.get(initial), maxZoom);
+  } else resetView();
+  void refreshProfile();
 }
 
 try {

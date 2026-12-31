@@ -1,0 +1,34 @@
+import { DEFAULT_BALANCE_RATIO } from './districts.js';
+import { countyTurnout, presetReturns, presetSeed } from './preset-state.js';
+
+export function validateHousePlan(id, data, plan) {
+  if (!plan || plan.seed !== presetSeed(id) || ![2020, 2024].includes(plan.year)) return false;
+  const { assignments } = plan;
+  const { regions, districtCount } = data;
+  if (!Array.isArray(assignments) || assignments.length !== regions.length ||
+      !assignments.every(n => Number.isInteger(n) && n >= 1 && n <= districtCount)) return false;
+
+  const districts = Array.from({ length: districtCount }, () => []);
+  assignments.forEach((district, index) => districts[district - 1].push(index));
+  const visited = new Set();
+  for (const members of districts) {
+    if (!members.length) return false;
+    const first = members[0];
+    const pending = [first];
+    visited.add(first);
+    for (const i of pending) {
+      for (const neighbor of regions[i][4]) {
+        if (assignments[neighbor] !== assignments[i] || visited.has(neighbor)) continue;
+        visited.add(neighbor);
+        pending.push(neighbor);
+      }
+    }
+    if (pending.length !== members.length) return false;
+  }
+
+  const votes = Array(districtCount).fill(0);
+  for (const { indices, turnout } of countyTurnout(data, presetReturns(id, plan.year, data))) {
+    indices.forEach((index, i) => { votes[assignments[index] - 1] += turnout[i]; });
+  }
+  return Math.max(...votes) <= Math.min(...votes) * (1 + DEFAULT_BALANCE_RATIO);
+}

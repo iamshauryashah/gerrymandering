@@ -1,10 +1,11 @@
 import { applyElectionSwing, normalizeSwing } from './election-swing.js';
 import { captureMap, restoreMap } from './map-save.js';
 import { createSavedMaps } from './ui/saved-maps.js';
+import { connectHouseEditor } from './ui/house-profile.js';
 import { createHelp } from './ui/help.js';
 import { createElectionSimulator } from './ui/election-simulator.js';
 import { generateState } from './state-generator.js';
-import { generatePresetState, isPresetState, loadPresetData, presetNames } from './preset-state.js';
+import { generatePresetState, isPresetState, loadPresetData, presetNames, presetSeed } from './preset-state.js';
 import { applyPrecinctEdit, getControlTotal, getPlanStatus, reassignPrecinct, summarizeDistricts } from './districts.js';
 import { MATCHUPS } from './matchups.js';
 import { formatPrecinctDetails, formatDistrictDetails, formatNoDistrictDetails } from './formatters.js';
@@ -61,6 +62,7 @@ export function createApp(root, {
     status: $('editing-status'),
     editMessage: $('edit-message'),
     planStatus: $('plan-status'),
+    addHouseState: $('add-house-state'),
     detail: $('district-detail'),
     error: $('error'),
     retry: $('retry'),
@@ -368,6 +370,11 @@ export function createApp(root, {
 
   function renderDistrictViews() {
     const plan = getPlanStatus(app.state);
+    if (elements.addHouseState) {
+      const { preset, seed } = app.state;
+      elements.addHouseState.hidden = app.mode !== 'view' || !plan.valid ||
+        !isPresetState(preset) || seed !== presetSeed(preset);
+    }
     mapView.renderDistricts(app.matchup, app.editingDistrict);
     districtList.render(app.state.districts, app.matchup, app.editingDistrict, plan.balance);
     renderControlTotal(elements.control, getControlTotal(app.state.districts, app.state), app.matchup);
@@ -900,6 +907,22 @@ export function createApp(root, {
   const dock = dockLayout && dockHint && dockMap && dockColumn && elements.brushTool && dockBlocks.every(Boolean)
     ? createSummaryDock({ layout: dockLayout, column: dockColumn, map: dockMap, brush: elements.brushTool, blocks: dockBlocks, hint: dockHint, app: root })
     : null;
+
+  connectHouseEditor(root, () => {
+    abortStroke();
+    const state = app.state;
+    if (app.mode !== 'view' || !state || !isPresetState(state.preset) ||
+        state.seed !== presetSeed(state.preset) || !getPlanStatus(state).valid) return null;
+    return {
+      state: state.preset,
+      name: state.name,
+      plan: {
+        seed: state.seed,
+        year: state.electionYear,
+        assignments: state.precincts.map(precinct => state.assignments[precinct.id]),
+      },
+    };
+  });
 
   return {
     captureSnapshot() {

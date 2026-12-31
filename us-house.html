@@ -29,6 +29,11 @@
       <p id="house-hint">Click a district or choose one from the menus. Drag to pan. Use + and − to zoom.</p>
       <canvas id="house-map" width="1000" height="620" tabindex="0" aria-label="Map of 435 voting U.S. House districts" aria-describedby="house-hint"></canvas>
       <p id="house-selection" role="status">Loading congressional districts…</p>
+      <div class="house-profile">
+        <p id="house-profile-status" role="status"></p>
+        <button id="house-profile-login" type="button" hidden>Sign in for your districts</button>
+        <button id="house-restore" type="button" hidden>Restore original districts</button>
+      </div>
     </section>
     <p class="house-source">Boundaries are simplified for display. Alaska and the main Hawaiian islands appear in insets at different scales. The compactness score compares a district’s area with its perimeter. A circle scores 100. <a href="https://www.census.gov/geographies/mapping-files/2025/geo/carto-boundary-file.html">U.S. Census Bureau boundary data</a></p>
   </main>

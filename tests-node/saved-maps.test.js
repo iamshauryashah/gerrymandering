@@ -1,5 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { generatePresetState } from '../src/preset-state.js';
 import { DatabaseSync } from 'node:sqlite';
 import { generateState } from '../src/state-generator.js';
 import { buildCustomState, createPlan, addCity } from '../src/custom-state.js';
@@ -32,7 +34,13 @@ function context() {
       if (!objects.has(id)) objects.set(id, new SavedMaps({ storage: storage() }));
       return objects.get(id);
     } },
-    ASSETS: { fetch: () => new Response('public game') },
+    ASSETS: { fetch(request) {
+      const pathname = request && new URL(request.url).pathname;
+      if (pathname?.startsWith('/src/preset-data/expanded/')) {
+        return new Response(readFileSync(new URL(`..${pathname}`, import.meta.url)));
+      }
+      return new Response('public game');
+    } },
   };
   return { env, objects };
 }
@@ -148,4 +156,40 @@ test('legacy domain redirects to the first-party login domain preserving the map
   const r = await worker.fetch(new Request('https://gerry.shauryaswebsite.com/?seed=example'), env);
   assert.equal(r.status, 308);
   assert.equal(r.headers.get('location'), endpoint + '/?seed=example');
+});
+
+test('profile House plans are private, validate canonical state districts, and restore independently', async () => {
+  const { env } = context();
+  const path = '/api/house-plans';
+  const state = generatePresetState('illinois', 2020);
+  const draft = { seed: state.seed, year: 2020, assignments: Object.values(state.referencePlan) };
+  const californiaData = JSON.parse(readFileSync(new URL('../src/preset-data/expanded/california.json', import.meta.url)));
+  const california = { seed: 'california-preset-v2', year: 2024, assignments: californiaData.plans[2024].map(i => i + 1) };
+  const fetchPlan = (id, options) => worker.fetch(request(id ? `${path}/${id}` : path, options), env);
+  const put = (id, plan, options = {}) => fetchPlan(id, { method: 'PUT', body: plan, ...options });
+  assert.equal((await fetchPlan('', { user: null })).status, 401);
+  assert.equal((await put('illinois', draft, { user: null })).status, 401);
+  assert.equal((await put('illinois', draft, { origin: 'https://other.example' })).status, 403);
+  assert.equal((await put('alaska', draft)).status, 404);
+  assert.equal((await put('illinois', { ...draft, assignments: draft.assignments.map(() => 1) })).status, 400);
+  assert.equal((await put('illinois', { ...draft, seed: 'old-version' })).status, 400);
+
+  const added = await put('illinois', draft);
+  assert.equal(added.status, 200);
+  const { revision } = await added.json();
+  assert.equal((await put('california', california)).status, 200);
+  assert.deepEqual((await (await fetchPlan('', { user: 'bob' })).json()).plans, []);
+  assert.equal((await fetchPlan('illinois', { user: 'bob', method: 'DELETE', headers: { 'If-Match': revision } })).status, 409);
+  assert.equal((await put('illinois', draft)).status, 409);
+  const replaced = await put('illinois', draft, { headers: { 'If-Match': revision } });
+  assert.equal(replaced.status, 200);
+  const current = await (await fetchPlan('')).json();
+  assert.equal(current.plans.length, 2);
+  assert.deepEqual(current.plans[1].assignments, draft.assignments);
+  assert.equal((await fetchPlan('illinois', { method: 'DELETE', headers: { 'If-Match': revision } })).status, 409);
+  assert.equal((await fetchPlan('illinois', {
+    method: 'DELETE', headers: { 'If-Match': current.plans[1].revision },
+  })).status, 200);
+  assert.deepEqual((await (await fetchPlan('')).json()).plans.map(plan => plan.state), ['california']);
+  assert.deepEqual((await (await worker.fetch(request('/api/maps'), env)).json()).maps, []);
 });

@@ -41,9 +41,12 @@ export function isPresetState(id) {
 }
 
 // Keep the larger nationwide collection out of the game’s initial download.
-export async function loadPresetData(id) {
+export const presetSeed = id => `${id}-preset-v2`;
+
+export async function loadPresetData(id, fetchPreset) {
   if (!isPresetState(id)) throw new Error('Unknown state preset');
   if (Object.hasOwn(PRESET_STATES, id)) return PRESET_STATES[id];
+  if (fetchPreset) return fetchPreset(id);
   if (loadedPresets.has(id)) return loadedPresets.get(id);
   const url = new URL(`./preset-data/expanded/${id}.json`, import.meta.url);
   const response = await fetch(url);
@@ -64,20 +67,34 @@ function referenceFor(random, points, neighbors, totals, districtCount) {
   throw new Error('Could not balance the geographic preset');
 }
 
+export function presetReturns(id, year, data) {
+  return data.returns?.[year] ?? (year === 2020 ? countyVotes2020[id] : countyVotes[id]);
+}
+
+export function countyTurnout(data, returns) {
+  const groups = new Map();
+  data.counties.forEach((code, i) => {
+    if (!groups.has(code)) groups.set(code, []);
+    groups.get(code).push(i);
+  });
+  return Object.entries(returns).map(([code, [democratic, republican]]) => {
+    const indices = groups.get(code);
+    const turnout = distribute(indices.map(i => data.regions[i][1]), democratic + republican);
+    return { code, indices, turnout, democratic, republican };
+  });
+}
+
 export function generatePresetState(id, electionYear = 2024, data = PRESET_STATES[id]) {
   if (!isPresetState(id) || !data) throw new Error('Unknown or unloaded state preset');
   const { name, outline, regions, counties, places, districtCount, squareMilesPerPixel, geography } = data;
-  const returns = data.returns?.[electionYear] ?? (electionYear === 2020 ? countyVotes2020[id] : countyVotes[id]);
-  const seed = `${id}-preset-v2`;
+  const returns = presetReturns(id, electionYear, data);
+  const seed = presetSeed(id);
   const random = createRandom(seed);
   const points = regions.map(([, , , center]) => center);
   const neighbors = regions.map(([, , , , adjacent]) => adjacent);
   const totals = Array(regions.length).fill(0);
   const sideA = Array(regions.length).fill(0);
-  for (const [county, [democratic, republican]] of Object.entries(returns)) {
-    const indices = counties.flatMap((code, index) => code === county ? [index] : []);
-    const weights = indices.map(i => regions[i][1]);
-    const turnout = distribute(weights, democratic + republican);
+  for (const { code, indices, turnout, democratic, republican } of countyTurnout(data, returns)) {
     // Compare density locally so urban neighborhoods and rural towns can
     // differ even when their county as a whole leans strongly to one side.
     const localDensity = indices.map((i, j) => turnout[j] / regions[i][2]);
@@ -88,7 +105,7 @@ export function generatePresetState(id, electionYear = 2024, data = PRESET_STATE
       totals: turnout,
       densityIndex: localDensity.map(value => value / median),
     };
-    const model = splitVoters(layout, createRandom(`${seed}|${county}`), { target: democratic / (democratic + republican) });
+    const model = splitVoters(layout, createRandom(`${seed}|${code}`), { target: democratic / (democratic + republican) });
     const democrats = distribute(model.sideA, democratic);
     indices.forEach((index, j) => {
       sideA[index] = democrats[j];
