@@ -26,6 +26,22 @@
           <button id="house-reset" type="button" disabled>Reset map</button>
         </div>
       </div>
+      <div class="house-election">
+        <button type="button" id="house-simulate" disabled>Simulate House election</button>
+        <label>Map colors
+          <select id="house-election-view">
+            <option value="baseline">2024 baseline</option>
+            <option value="result" disabled>Simulated results</option>
+            <option value="swing" disabled>Swing from 2024</option>
+          </select>
+        </label>
+        <div class="house-seat-tally">
+          <p id="house-election-tally"></p>
+          <div id="house-seat-bar" aria-hidden="true"><span></span><span></span></div>
+          <p id="house-election-announcement" role="status"></p>
+        </div>
+      </div>
+      <p id="house-election-legend"></p>
       <p id="house-hint">Click a district or choose one from the menus. Drag to pan. Use + and − to zoom.</p>
       <canvas id="house-map" width="1000" height="620" tabindex="0" aria-label="Map of 435 voting U.S. House districts" aria-describedby="house-hint"></canvas>
       <p id="house-selection" role="status">Loading congressional districts…</p>
@@ -35,6 +51,7 @@
         <button id="house-restore" type="button" hidden>Restore original districts</button>
       </div>
     </section>
+    <p class="house-source">The simulation uses 2024 presidential two-party votes as a baseline and applies random national, state, and local shifts. Profile plans estimate their baseline using Gerry’s 2024 county-based model and add separate swings in each precinct. <a href="https://the-db.co/presbycd">Original district vote totals by The Downballot</a>.</p>
     <p class="house-source">Boundaries are simplified for display. Alaska and the main Hawaiian islands appear in insets at different scales. The compactness score compares a district’s area with its perimeter. A circle scores 100. <a href="https://www.census.gov/geographies/mapping-files/2025/geo/carto-boundary-file.html">U.S. Census Bureau boundary data</a></p>
   </main>
   <script type="module" src="/src/ui/house-map.js"></script>

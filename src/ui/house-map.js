@@ -1,3 +1,6 @@
+import { twoPartyMargin } from '../house-election.js';
+import { houseVotes2024 } from '../preset-data/us-house-votes-2024.js';
+import { createHouseElection } from './house-election.js';
 import { houseProfileRequest, openHouseSignIn } from './house-profile.js';
 import { makeHousePlanShapes } from './house-plan-shapes.js';
 
@@ -18,9 +21,13 @@ const height = canvas.height;
 const maxZoom = 90;
 
 function initialize({ states, districts: records, outlines }) {
-  const districts = records.map(([code, number, score, bounds, path]) => ({
-    code, number, score, bounds, shape: new Path2D(path), key: `${code}-${number}`,
-  }));
+  const districts = records.map(([code, number, score, bounds, path]) => {
+    const key = `${code}-${number}`;
+    const [democratic, republican] = houseVotes2024[key];
+    const turnout = democratic + republican;
+    return { code, number, score, bounds, shape: new Path2D(path), key, democratic, turnout,
+      baselineMargin: twoPartyMargin({ democratic, turnout }) };
+  });
   const borders = outlines.map(path => new Path2D(path));
   const originals = new Map(Object.keys(states).map(code => [code, districts.filter(d => d.code === code)]));
   const slug = name => name.toLowerCase().replaceAll(' ', '-');
@@ -28,6 +35,7 @@ function initialize({ states, districts: records, outlines }) {
   let personal = new Map();
   let profileGeneration = 0;
   const districtsFor = code => personal.get(code)?.districts ?? originals.get(code) ?? [];
+  const currentDistricts = () => [...originals.keys()].flatMap(districtsFor);
   const boundsByState = new Map([...originals].map(([code, entries]) => [code, [
     Math.min(...entries.map(d => d.bounds[0])),
     Math.min(...entries.map(d => d.bounds[1])),
@@ -57,11 +65,11 @@ function initialize({ states, districts: records, outlines }) {
     function drawDistrict(district) {
       const [x1, y1, x2, y2] = district.bounds;
       if (x2 < left || x1 > right || y2 < top || y1 > bottom) return;
-      context.fillStyle = district === selected ? '#22a89b'
-        : district.custom ? '#a8ded8' : district.code === statePicker.value ? '#acdcd5' : '#d0e7e2';
+      context.fillStyle = election.color(district);
       context.fill(district.shape, 'evenodd');
-      context.strokeStyle = '#547b77';
-      context.lineWidth = 0.62 / view.scale;
+      const flipped = election.flipped(district);
+      context.strokeStyle = flipped ? '#daa520' : '#526171';
+      context.lineWidth = (flipped ? 1.45 : 0.62) / view.scale;
       context.stroke(district.border ?? district.shape);
     }
     for (const district of districts) {
@@ -72,7 +80,7 @@ function initialize({ states, districts: records, outlines }) {
       if (x2 < left || x1 > right || y2 < top || y1 > bottom) continue;
       context.save();
       context.clip(plan.clip, 'evenodd');
-      context.fillStyle = '#a8ded8';
+      context.fillStyle = '#e3e6e9';
       context.fillRect(x1, y1, x2 - x1, y2 - y1);
       for (const district of plan.districts) drawDistrict(district);
       context.restore();
@@ -136,12 +144,16 @@ function initialize({ states, districts: records, outlines }) {
     scheduleDraw();
   }
 
+  function showDistrictDetails(district) {
+    const compactness = district.score === undefined ? '' : ` · Compactness ${district.score} / 100`;
+    status.textContent = `${states[district.code]} · ${districtName(district)}${district.custom ? ' · Your plan' : ''} · ${election.describe(district)}${compactness}`;
+  }
+
   function selectDistrict(district) {
     if (statePicker.value !== district.code) pickState(district.code);
     selected = district;
     districtPicker.value = district.key;
-    const compactness = district.score === undefined ? '' : ` · Compactness ${district.score} / 100`;
-    status.textContent = `${states[district.code]} · ${districtName(district)}${district.custom ? ' · Your plan' : ''}${compactness}`;
+    showDistrictDetails(district);
     scheduleDraw();
   }
 
@@ -198,8 +210,7 @@ function initialize({ states, districts: records, outlines }) {
     const y = (screenY - view.y) / view.scale;
     context.save();
     context.resetTransform();
-    const visibleDistricts = [...originals.keys()].flatMap(districtsFor);
-    const district = visibleDistricts.find(({ bounds: [x1, y1, x2, y2], shape, clip }) =>
+    const district = currentDistricts().find(({ bounds: [x1, y1, x2, y2], shape, clip }) =>
       x >= x1 && x <= x2 && y >= y1 && y <= y2 && context.isPointInPath(shape, x, y, 'evenodd') &&
       (!clip || context.isPointInPath(clip, x, y, 'evenodd')));
     context.restore();
@@ -222,7 +233,10 @@ function initialize({ states, districts: records, outlines }) {
   });
 
   function updatePersonal(plans) {
+    if (plans.size === personal.size &&
+        [...plans].every(([code, entry]) => personal.get(code)?.plan.revision === entry.plan.revision)) return;
     personal = plans;
+    election.reset();
     for (const option of statePicker.options) {
       if (option.value) option.textContent = `${states[option.value]}${personal.has(option.value) ? ' · Your plan' : ''}`;
     }
@@ -232,8 +246,18 @@ function initialize({ states, districts: records, outlines }) {
     if (match) selectDistrict(match);
   }
 
+  const election = createHouseElection({
+    districts: currentDistricts,
+    onStart: resetView,
+    onUpdate() {
+      if (selected) showDistrictDetails(selected);
+      scheduleDraw();
+    },
+  });
+
   async function refreshProfile(clearFirst = false) {
     const token = ++profileGeneration;
+    election.setLoading(true);
     if (clearFirst) updatePersonal(new Map());
     login.hidden = true;
     profileStatus.textContent = 'Checking your profile for state plans…';
@@ -247,9 +271,22 @@ function initialize({ states, districts: records, outlines }) {
         const data = await presets.loadPresetData(plan.state);
         if (!code || plan.seed !== presets.presetSeed(plan.state) || plan.assignments.length !== data.regions.length ||
             originals.get(code).length !== data.districtCount) throw new Error('This state plan needs to be updated');
-        return [code, {
-          ...makeHousePlanShapes(code, data, plan, boundsByState.get(code), originals.get(code)), plan,
-        }];
+        const entry = makeHousePlanShapes(code, data, plan, boundsByState.get(code), originals.get(code));
+        const { totals, sideA } = presets.getPresetVotes(plan.state, 2024, data);
+        for (const district of entry.districts) {
+          district.precinctVotes = [];
+          district.turnout = 0;
+          district.democratic = 0;
+        }
+        plan.assignments.forEach((number, i) => {
+          const precinct = { turnout: totals[i], democratic: sideA[i] };
+          const district = entry.districts[number - 1];
+          district.precinctVotes.push(precinct);
+          district.turnout += precinct.turnout;
+          district.democratic += precinct.democratic;
+        });
+        for (const district of entry.districts) district.baselineMargin = twoPartyMargin(district);
+        return [code, { ...entry, plan }];
       }));
       if (token !== profileGeneration) return;
       const available = replacements.filter(result => result.status === 'fulfilled').map(result => result.value);
@@ -265,6 +302,8 @@ function initialize({ states, districts: records, outlines }) {
       if (error.status === 401) updatePersonal(new Map());
       login.hidden = error.status !== 401;
       profileStatus.textContent = login.hidden ? error.message : 'Sign in to see the districts saved to your profile.';
+    } finally {
+      if (token === profileGeneration) election.setLoading(false);
     }
   }
 

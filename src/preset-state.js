@@ -84,14 +84,12 @@ export function countyTurnout(data, returns) {
   });
 }
 
-export function generatePresetState(id, electionYear = 2024, data = PRESET_STATES[id]) {
+export function getPresetVotes(id, electionYear = 2024, data = PRESET_STATES[id]) {
   if (!isPresetState(id) || !data) throw new Error('Unknown or unloaded state preset');
-  const { name, outline, regions, counties, places, districtCount, squareMilesPerPixel, geography } = data;
+  const { outline, regions } = data;
   const returns = presetReturns(id, electionYear, data);
   const seed = presetSeed(id);
-  const random = createRandom(seed);
   const points = regions.map(([, , , center]) => center);
-  const neighbors = regions.map(([, , , , adjacent]) => adjacent);
   const totals = Array(regions.length).fill(0);
   const sideA = Array(regions.length).fill(0);
   for (const { code, indices, turnout, democratic, republican } of countyTurnout(data, returns)) {
@@ -112,6 +110,16 @@ export function generatePresetState(id, electionYear = 2024, data = PRESET_STATE
       totals[index] = turnout[j];
     });
   }
+  return { totals, sideA };
+}
+
+export function generatePresetState(id, electionYear = 2024, data = PRESET_STATES[id]) {
+  const { totals, sideA } = getPresetVotes(id, electionYear, data);
+  const { name, outline, regions, counties, places, districtCount, squareMilesPerPixel, geography } = data;
+  const seed = presetSeed(id);
+  const random = createRandom(seed);
+  const points = regions.map(([, , , center]) => center);
+  const neighbors = regions.map(([, , , , adjacent]) => adjacent);
   const statewideShareA = sideA.reduce((a, b) => a + b) / totals.reduce((a, b) => a + b);
   const texasReference = electionYear === 2020 ? texasPlan2020 : texasPlan;
   const plan = data.plans?.[electionYear] ?? (id === 'texas' ? texasReference

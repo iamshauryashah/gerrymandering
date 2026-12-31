@@ -47,3 +47,41 @@
   background: var(--card);
   cursor: pointer;
 }
+.house-election {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  margin-top: 14px;
+  padding: 12px;
+  border-radius: 8px;
+  background: #f2f7f6;
+}
+.house-election button, .house-election select {
+  border: 1px solid var(--accent);
+  border-radius: 7px;
+  min-height: 38px;
+  padding: 5px 9px;
+  font: inherit;
+}
+.house-election button { background: var(--accent); color: white; cursor: pointer; font-weight: 650; }
+.house-election button:disabled { opacity: .55; cursor: default; }
+.house-election select { background: var(--card); color: var(--ink); }
+.house-election label { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.house-seat-tally { flex: 1 1 245px; min-width: 0; }
+.house-seat-tally p { margin: 0; font-size: .9rem; font-weight: 650; }
+#house-election-announcement:empty { display: none; }
+#house-seat-bar {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  overflow: hidden;
+  height: 8px;
+  margin: 4px 0;
+  border-radius: 5px;
+  background: #dce1e4;
+}
+#house-seat-bar::after { content: ''; position: absolute; left: 50%; height: 100%; border-left: 1px solid var(--ink); }
+#house-seat-bar span:first-child { background: #1f5fb4; }
+#house-seat-bar span:last-child { background: #b8302a; }
+#house-election-legend { color: var(--muted); font-size: .9rem; margin: 10px 0 0; }
