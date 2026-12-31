@@ -2,11 +2,12 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { HOUSE_MAJORITY, houseWinner, simulateHouseElection, twoPartyMargin } from '../src/house-election.js';
-import { houseVotes2024 } from '../src/preset-data/us-house-votes-2024.js';
+import { houseVotes2024 } from '../src/preset-data/us-house-votes-2024-on-2026.js';
+import { houseVotes2024 as originalVotes } from '../src/preset-data/us-house-votes-2024.js';
 import { createRandom } from '../src/random.js';
 
 test('2024 presidential baselines cover all 435 districts in the national map', () => {
-  const data = JSON.parse(readFileSync(new URL('../src/preset-data/us-house-119.json', import.meta.url)));
+  const data = JSON.parse(readFileSync(new URL('../src/preset-data/us-house-120.json', import.meta.url)));
   const keys = data.districts.map(([code, number]) => `${code}-${number}`);
   assert.equal(keys.length, 435);
   assert.deepEqual(Object.keys(houseVotes2024).sort(), keys.sort());
@@ -45,4 +46,32 @@ test('saved districts start at their 2024 weighted precinct margin and receive p
   const shifted = simulateHouseElection([district], { random: () => draws.shift() }).get('x-1');
   assert.ok(shifted.margin > 0);
   assert.equal(shifted.flipped, true);
+});
+
+test('the 2026 map changes the nine redistricted states and preserves every state’s 2024 voters', () => {
+  const read = congress => JSON.parse(readFileSync(
+    new URL(`../src/preset-data/us-house-${congress}.json`, import.meta.url),
+  ));
+  const previous = read(119);
+  const current = read(120);
+  const changed = ['01', '06', '12', '22', '37', '39', '47', '48', '49'];
+  const perState = (rows, code) => rows.filter(row => row[0] === code);
+  assert.deepEqual(Object.keys(current.states), Object.keys(previous.states));
+  for (const state of Object.keys(current.states)) {
+    const before = perState(previous.districts, state);
+    const after = perState(current.districts, state);
+    assert.deepEqual(after.map(d => d[1]), before.map(d => d[1]), state);
+    if (changed.includes(state)) {
+      assert.ok(after.some((d, i) => d[4] !== before[i][4]), state);
+      assert.ok(after.some(([, number]) =>
+        houseVotes2024[`${state}-${number}`].some((count, i) => count !== originalVotes[`${state}-${number}`][i])), state);
+    } else {
+      assert.deepEqual(after, before, state);
+      for (const [, number] of after) assert.deepEqual(houseVotes2024[`${state}-${number}`], originalVotes[`${state}-${number}`]);
+    }
+    for (const i of [0, 1]) {
+      const sum = (votes, rows) => rows.reduce((total, [, number]) => total + votes[`${state}-${number}`][i], 0);
+      assert.equal(sum(houseVotes2024, after), sum(originalVotes, before), state);
+    }
+  }
 });

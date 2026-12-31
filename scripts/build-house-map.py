@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Build the House viewer dataset from the Census 2025 CD119 1:500,000 shapefile.
 Requires pyshp, pyproj and Shapely 2.1+. Pass the unzipped .shp file.
+For the 2026 map, pass --tiger-2026 with the nine revised state CD120 ZIP files
+from https://www2.census.gov/geo/tiger/TIGER2026/CD/.
 """
 import argparse
 import json
@@ -9,7 +11,7 @@ from pathlib import Path
 
 import shapefile
 from pyproj import Transformer
-from shapely import coverage_simplify, transform, union_all
+from shapely import coverage_simplify, make_valid, transform, union_all
 from shapely.geometry import box, shape
 
 STATES = dict(zip(
@@ -23,6 +25,9 @@ STATES = dict(zip(
     'West Virginia|Wisconsin|Wyoming'.split('|'),
     strict=True,
 ))
+
+# The Census Bureau's November 2026 release excludes Missouri's blocked plan.
+CHANGED_2026 = ('01', '06', '12', '22', '37', '39', '47', '48', '49')
 
 PANELS = {
     'main': (5070, (15, 8, 985, 592), 850),
@@ -48,7 +53,26 @@ def path_data(geometry, project_point):
     return ''.join(paths)
 
 
-def build(source):
+def updated_state(source_dir, fips, project, coast, tolerance):
+    path = source_dir / f'tl_2026_{fips}_cd120.zip'
+    with shapefile.Reader(str(path)) as reader:
+        records = []
+        for item in reader.iterShapeRecords():
+            assert item.record['STATEFP'] == fips and item.record['CDSESSN'] == '120'
+            geom = transform(shape(item.shape.__geo_interface__), project, interleaved=False)
+            raw = union_all(list(polygons(make_valid(geom).intersection(coast))))
+            records.append((int(item.record['CD120FP']), raw))
+    # Simplify the clipped coverage for the nationwide view. The original
+    # state-outline layer stays fixed above the district fills.
+    coverage = coverage_simplify([raw for _, raw in records], tolerance)
+    assert all(not geom.is_empty and geom.is_valid for geom in coverage)
+    merged = union_all(coverage)
+    assert merged.area >= 0.997 * coast.area, f'Missing land coverage for {fips}'
+    for (number, raw), view in zip(records, coverage, strict=True):
+        yield number, raw, view
+
+
+def build(source, tiger_2026=None):
     groups = {panel: [] for panel in PANELS}
     for item in shapefile.Reader(str(source)).iterShapeRecords():
         fips = item.record['STATEFP']
@@ -79,17 +103,36 @@ def build(source):
         def point(x, y):
             return round(origin_x + (x - left) * scale, 2), round(origin_y + (top - y) * scale, 2)
 
-        for (fips, district, _), raw, view in zip(records, projected, simplified, strict=True):
+        state_outlines = {
+            fips: union_all([geom for (code, _, _), geom in zip(records, simplified) if code == fips])
+            for fips in sorted({fips for fips, _, _ in records})
+        }
+        display_records = [
+            (fips, number, raw, view)
+            for (fips, number, _), raw, view in zip(records, projected, simplified, strict=True)
+            if not tiger_2026 or fips not in CHANGED_2026
+        ]
+        if tiger_2026 and key == 'main':
+            for fips in CHANGED_2026:
+                display_records.extend((fips, number, raw, view) for number, raw, view in
+                                       updated_state(tiger_2026, fips, reproject, state_outlines[fips], tolerance))
+        for fips, district, raw, view in display_records:
             score = round(400 * math.pi * raw.area / raw.length ** 2, 1)
             a, b, c, d = view.bounds
             districts.append([fips, district, score, [*point(a, d), *point(c, b)], path_data(view, point)])
-        for fips in sorted({fips for fips, _, _ in records}):
-            boundary = union_all([geom for (code, _, _), geom in zip(records, simplified) if code == fips])
+        for boundary in state_outlines.values():
             outlines.append(path_data(boundary, point))
 
     assert len(districts) == len({(fips, number) for fips, number, *_ in districts}) == 435
     assert {fips for fips, *_ in districts} == STATES.keys()
-    target = Path(__file__).resolve().parents[1] / 'src' / 'preset-data' / 'us-house-119.json'
+    congress = 120 if tiger_2026 else 119
+    target = Path(__file__).resolve().parents[1] / 'src' / 'preset-data' / f'us-house-{congress}.json'
+    if tiger_2026:
+        baseline = json.loads(target.with_name('us-house-119.json').read_text())
+        districts = [row for row in baseline['districts'] if row[0] not in CHANGED_2026] + [
+            row for row in districts if row[0] in CHANGED_2026
+        ]
+        outlines = baseline['outlines']
     target.write_text(json.dumps(
         {'states': STATES, 'districts': sorted(districts), 'outlines': outlines},
         separators=(',', ':'),
@@ -100,4 +143,6 @@ def build(source):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('source', type=Path)
-    build(parser.parse_args().source)
+    parser.add_argument('--tiger-2026', type=Path)
+    args = parser.parse_args()
+    build(args.source, args.tiger_2026)
