@@ -2,21 +2,26 @@ this is readme for gerry the salmander
 
 ## Real state maps
 
-The Arizona, Arkansas, Georgia, Illinois, Kentucky, Missouri, and Texas presets group neighboring 2020 Census voting districts
-within counties. They use [2020 and 2024 county returns](https://github.com/tonmcg/US_County_Level_Election_Results_08-24)
+The 44 states with multiple voting House seats are playable. The presets group
+neighboring 2020 Census areas within counties. California, Hawaii, Maine, Michigan,
+Oregon, and West Virginia use Census tracts because their voting district files
+are missing or incomplete. The rest use voting districts. They use [2020 and 2024 county returns](https://github.com/tonmcg/US_County_Level_Election_Results_08-24)
 for Biden and Trump or Harris and Trump, respectively. Use the election year selector
 to compare results on the same district lines. Turnout follows 2020 Census population. Local shares use relative density,
 location and seeded variation calibrated separately to each county. These estimates
 preserve county and statewide counts. Boundary details are simplified for the game view. Small areas
-separated by water are linked to a nearby region for play.
+separated by water are linked to a nearby region for play. Connecticut’s 2024
+returns use the [Secretary of the State’s historical-county summary](https://portal.ct.gov/-/media/sots/electionservices/statementofvote_pdfs/2024_statement_of_vote.pdf).
+Hawaii’s returns include Kalawao with Maui, and its map focuses on the main islands.
 
 Source files are from the U.S. Census Bureau:
 
-- [2020 cartographic boundary files](https://www.census.gov/geographies/mapping-files/time-series/geo/carto-boundary.2020.html) — Arizona, Arkansas, Georgia, Illinois, Kentucky, Missouri, and Texas Voting Districts (1:500,000, state shapefiles).
-- [2020 Redistricting Data (P.L. 94-171)](https://www2.census.gov/programs-surveys/decennial/2020/data/01-Redistricting_File--PL_94-171/) — Arizona, Arkansas, Georgia, Illinois, Kentucky, Missouri, and Texas population and place locations.
+- [2020 cartographic boundary files](https://www.census.gov/geographies/mapping-files/time-series/geo/carto-boundary.2020.html) — Voting Districts and Census Tracts (1:500,000 shapefiles).
+- [2020 Redistricting Data (P.L. 94-171)](https://www2.census.gov/programs-surveys/decennial/2020/data/01-Redistricting_File--PL_94-171/) — 2020 population and place locations.
 
 Run `python scripts/build-preset-geography.py <data-directory>` to regenerate
-the bundled geometry. The script header lists the required dependencies and files.
+the original seven presets. Run `python scripts/build-expanded-presets.py <data-directory>`
+to rebuild the 37 additional presets. The script headers list their dependencies and files.
 
 ## Maps saved to your profile
 

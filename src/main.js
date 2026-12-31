@@ -4,7 +4,7 @@ import { createSavedMaps } from './ui/saved-maps.js';
 import { createHelp } from './ui/help.js';
 import { createElectionSimulator } from './ui/election-simulator.js';
 import { generateState } from './state-generator.js';
-import { generatePresetState, isPresetState } from './preset-state.js';
+import { generatePresetState, isPresetState, loadPresetData, presetNames } from './preset-state.js';
 import { applyPrecinctEdit, getControlTotal, getPlanStatus, reassignPrecinct, summarizeDistricts } from './districts.js';
 import { MATCHUPS } from './matchups.js';
 import { formatPrecinctDetails, formatDistrictDetails, formatNoDistrictDetails } from './formatters.js';
@@ -728,16 +728,34 @@ export function createApp(root, {
     return true;
   }
 
-  function loadPreset(id, year = app.state?.electionYear ?? electionYear) {
-    if (!isPresetState(id) || app.mode === 'build' || app.state?.preset === id) return false;
+  let presetRequest = 0;
+
+  async function loadPreset(id, year = app.state?.electionYear ?? electionYear) {
+    if (!isPresetState(id) || app.mode === 'build') return false;
+    if (app.state?.preset === id) {
+      presetRequest += 1;
+      showEditMessage(null);
+      return false;
+    }
     const hasWork = app.state && Object.values(app.state.assignments).some(d => d !== null);
     if (hasWork && !confirm('Switch maps? Your unsaved districts will be lost.')) return false;
+    const request = ++presetRequest;
+    const previous = app.state;
     let state;
     try {
-      state = generatePresetState(id, year);
+      showEditMessage(`Loading ${presetNames[id]}…`);
+      const data = await loadPresetData(id);
+      if (request !== presetRequest) return false;
+      if (app.state !== previous || app.mode !== 'view') {
+        if (elements.editMessage?.textContent === `Loading ${presetNames[id]}…`) showEditMessage(null);
+        return false;
+      }
+      state = generatePresetState(id, year, data);
     } catch (error) {
       console.error(error);
-      showEditMessage('This state map could not be loaded. Please try again.');
+      if (request === presetRequest && app.state === previous) {
+        showEditMessage('This state map could not be loaded. Please try again.');
+      }
       return false;
     }
     elements.error.hidden = true;
@@ -747,14 +765,19 @@ export function createApp(root, {
     return true;
   }
 
-  function changeElectionYear(year) {
+  async function changeElectionYear(year) {
     const current = app.state;
-    if (app.mode !== 'view' || !current?.countyResults || year === current.electionYear) return;
+    if (app.mode !== 'view' || !current?.countyResults) return;
+    const request = ++presetRequest;
+    if (year === current.electionYear) return;
     let baseline;
     try {
-      baseline = generatePresetState(current.preset, year);
+      const data = await loadPresetData(current.preset);
+      if (request !== presetRequest || app.state?.layoutKey !== current.layoutKey || app.mode !== 'view') return;
+      baseline = generatePresetState(current.preset, year, data);
     } catch (error) {
       console.error(error);
+      if (request !== presetRequest || app.state?.layoutKey !== current.layoutKey) return;
       elements.electionYear.value = String(current.electionYear);
       showEditMessage('This election year could not be loaded. Please try again.');
       return;
@@ -799,7 +822,8 @@ export function createApp(root, {
     if (elements.notice) {
       if (state.countyResults) {
         const democrat = state.electionYear === 2020 ? 'Biden' : 'Harris';
-        elements.notice.textContent = `${state.electionYear} ${democrat} and Trump totals come from county returns. Local shares are modeled using density and location.`;
+        const geography = state.geography === 'tracts' ? ' Areas use grouped 2020 Census tracts.' : '';
+        elements.notice.textContent = `${state.electionYear} ${democrat} and Trump totals come from county returns. Local shares are modeled using density and location.${geography}`;
       } else if (state.electionYear === 2024) {
         elements.notice.textContent = 'The starting statewide totals use 2024 Harris and Trump votes from the FEC. Local votes are modeled across grouped 2020 Census voting districts.';
       } else if (state.geographic) {
@@ -844,17 +868,28 @@ export function createApp(root, {
     const index = elements.mapFocus.value;
     mapView.focusMap(index === '' ? null : app.state?.places?.[Number(index)]);
   });
-  elements.presetPicker?.addEventListener('change', () => {
-    if (!loadPreset(elements.presetPicker.value)) {
-      elements.presetPicker.value = app.state?.preset ?? '';
-    }
-  });
+  if (elements.presetPicker) {
+    const options = Object.entries(presetNames).sort((a, b) => a[1].localeCompare(b[1]));
+    for (const [id, name] of options) elements.presetPicker.add(new Option(name, id));
+    elements.presetPicker.addEventListener('change', async () => {
+      const id = elements.presetPicker.value;
+      if (!await loadPreset(id) && elements.presetPicker.value === id) {
+        elements.presetPicker.value = app.state?.preset ?? '';
+      }
+    });
+  }
   elements.electionYear?.addEventListener('change', () => changeElectionYear(Number(elements.electionYear.value)));
-  if (!(preset && loadPreset(preset)) && !(custom && loadCustom(custom))) {
+  async function showInitialMap() {
+    if (preset && isPresetState(preset)) {
+      const request = presetRequest + 1;
+      if (await loadPreset(preset) || request !== presetRequest) return;
+    }
+    if (app.state || app.mode === 'build' || (custom && loadCustom(custom))) return;
     load(seed ?? createSeed());
     if (preset) showEditMessage('That state map is unavailable, so here is a new random map.');
     else if (custom) showEditMessage(INVALID_LINK_MESSAGE);
   }
+  void showInitialMap();
 
   // The summary blocks move up beside the map when there is room (feature 012); pages without the full layout skip it.
   const dockLayout = root.querySelector('[data-role="layout"]');

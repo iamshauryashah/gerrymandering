@@ -30,9 +30,9 @@ export function validateMap(snapshot) {
   if (!MATCHUPS.some(m => m.id === snapshot.matchup) || !Number.isFinite(snapshot.swing) || Math.abs(snapshot.swing) > 6) fail();
   const m = snapshot.map;
   if (typeof m.seed !== 'string' || !m.seed || m.seed.length > 300 || typeof m.name !== 'string' || m.name.length > 100) fail();
-  if (m.width !== 800 || m.height !== 600 || !integer(m.districtCount, 1, 50) || !polygon(m.outline, m.geographic ? 1500 : 1000)) fail();
+  if (m.width !== 800 || m.height !== 600 || !integer(m.districtCount, 1, 52) || !polygon(m.outline, m.geographic ? 1500 : 1000)) fail();
   if (m.geographic !== undefined && m.geographic !== true) fail();
-  if (m.geographic && (!rings(m.outlineRings, 100, 1500) || !Array.isArray(m.places) || m.places.length > 20
+  if (m.geographic && (!rings(m.outlineRings, 256, 1500) || !Array.isArray(m.places) || m.places.length > 20
     || !m.places.every(p => Array.isArray(p) && p.length === 3 && typeof p[0] === 'string' && p[0].length <= 100 && point(p.slice(1))))) fail();
   if (!Array.isArray(m.precincts) || !integer(m.precincts.length, 1, 1500) || !record(m.assignments)) fail();
   const ids = new Set(m.precincts.map(p => p.id));
@@ -41,7 +41,7 @@ export function validateMap(snapshot) {
   for (const [i, p] of m.precincts.entries()) {
     if (typeof p.id !== 'string' || !/^[a-zA-Z0-9_-]{1,50}$/.test(p.id) || p.index !== i) fail();
     if (typeof p.name !== 'string' || p.name.length > 100 || !polygon(p.polygon, m.geographic ? 500 : 100) || !point(p.center) || !point(p.seedPoint)) fail();
-    if (m.geographic && (!rings(p.extraRings, 50, 500) || typeof p.county !== 'string' || !/^\d{3}$/.test(p.county))) fail();
+    if (m.geographic && (!rings(p.extraRings, 100, 500) || typeof p.county !== 'string' || !/^\d{3}$/.test(p.county))) fail();
     if (!Number.isFinite(p.area) || p.area <= 0 || !Number.isFinite(p.density) || !Number.isFinite(p.densityIndex)) fail();
     if (!['urban', 'suburban', 'rural'].includes(p.type)) fail();
     if (!integer(p.totalVoters, 1, 1000000000) || !integer(p.sideAVoters, 0, p.totalVoters) || p.sideBVoters !== p.totalVoters - p.sideAVoters) fail();

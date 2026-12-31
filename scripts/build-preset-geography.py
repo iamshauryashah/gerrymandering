@@ -66,21 +66,21 @@ def adjacent(geometries):
     return lists
 
 
-def group_precincts(geometries, counts, county_ids):
+def group_precincts(geometries, counts, county_ids, min_population=MIN_REGION_POPULATION):
     neighbors = adjacent(geometries)
     groups = {i: [i] for i in range(len(counts))}
     queue = [(count, i) for i, count in enumerate(counts)]
     heapq.heapify(queue)
     while queue:
         count, i = heapq.heappop(queue)
-        if i not in groups or count != counts[i] or count >= MIN_REGION_POPULATION:
+        if i not in groups or count != counts[i] or count >= min_population:
             continue
         nearby = [j for j in neighbors[i] if county_ids[i] == county_ids[j]]
         if not nearby:
             continue
         # Start with the smallest adjacent area to keep the resulting population manageable.
         j = min(nearby, key=lambda j: (counts[j], j))
-        if counts[i] + counts[j] > MIN_REGION_POPULATION * 2:
+        if counts[i] + counts[j] > min_population * 2:
             continue
         groups[j].extend(groups.pop(i))
         counts[j] += count

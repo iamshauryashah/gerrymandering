@@ -11,8 +11,14 @@ import missouri from './preset-data/missouri.js';
 import texas from './preset-data/texas.js';
 import texasPlan from './preset-data/texas-plan.js';
 import texasPlan2020 from './preset-data/texas-plan-2020.js';
+import { expandedStates } from './preset-data/expanded-states.js';
 
 const PRESET_STATES = Object.freeze({ illinois, georgia, kentucky, arizona, arkansas, missouri, texas });
+const loadedPresets = new Map();
+export const presetNames = Object.freeze({
+  ...Object.fromEntries(Object.entries(PRESET_STATES).map(([id, data]) => [id, data.name])),
+  ...expandedStates,
+});
 const precinctId = index => `p${index + 1}`;
 
 import { countyVotes } from './preset-data/county-votes.js';
@@ -31,7 +37,20 @@ function distribute(weights, target) {
 }
 
 export function isPresetState(id) {
-  return Object.hasOwn(PRESET_STATES, id);
+  return Object.hasOwn(presetNames, id);
+}
+
+// Keep the larger nationwide collection out of the game’s initial download.
+export async function loadPresetData(id) {
+  if (!isPresetState(id)) throw new Error('Unknown state preset');
+  if (Object.hasOwn(PRESET_STATES, id)) return PRESET_STATES[id];
+  if (loadedPresets.has(id)) return loadedPresets.get(id);
+  const url = new URL(`./preset-data/expanded/${id}.json`, import.meta.url);
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`Could not load ${presetNames[id]}`);
+  const data = await response.json();
+  loadedPresets.set(id, data);
+  return data;
 }
 
 // Check playability without changing any county vote totals.
@@ -45,17 +64,17 @@ function referenceFor(random, points, neighbors, totals, districtCount) {
   throw new Error('Could not balance the geographic preset');
 }
 
-export function generatePresetState(id, electionYear = 2024) {
-  if (!isPresetState(id)) throw new Error('Unknown state preset');
-  const { name, outline, regions, counties, places, districtCount, squareMilesPerPixel } = PRESET_STATES[id];
-  const returns = electionYear === 2020 ? countyVotes2020 : countyVotes;
+export function generatePresetState(id, electionYear = 2024, data = PRESET_STATES[id]) {
+  if (!isPresetState(id) || !data) throw new Error('Unknown or unloaded state preset');
+  const { name, outline, regions, counties, places, districtCount, squareMilesPerPixel, geography } = data;
+  const returns = data.returns?.[electionYear] ?? (electionYear === 2020 ? countyVotes2020[id] : countyVotes[id]);
   const seed = `${id}-preset-v2`;
   const random = createRandom(seed);
   const points = regions.map(([, , , center]) => center);
   const neighbors = regions.map(([, , , , adjacent]) => adjacent);
   const totals = Array(regions.length).fill(0);
   const sideA = Array(regions.length).fill(0);
-  for (const [county, [democratic, republican]] of Object.entries(returns[id])) {
+  for (const [county, [democratic, republican]] of Object.entries(returns)) {
     const indices = counties.flatMap((code, index) => code === county ? [index] : []);
     const weights = indices.map(i => regions[i][1]);
     const turnout = distribute(weights, democratic + republican);
@@ -78,7 +97,8 @@ export function generatePresetState(id, electionYear = 2024) {
   }
   const statewideShareA = sideA.reduce((a, b) => a + b) / totals.reduce((a, b) => a + b);
   const texasReference = electionYear === 2020 ? texasPlan2020 : texasPlan;
-  const reference = id === 'texas' ? { plan: texasReference } : referenceFor(random, points, neighbors, totals, districtCount);
+  const plan = data.plans?.[electionYear] ?? (id === 'texas' ? texasReference
+    : referenceFor(random, points, neighbors, totals, districtCount).plan);
   const density = regions.map(([, , area], i) => totals[i] / (area * squareMilesPerPixel));
   const medianDensity = [...density].sort((a, b) => a - b)[Math.floor(density.length / 2)];
   const densityIndex = density.map(value => value / medianDensity);
@@ -100,7 +120,7 @@ export function generatePresetState(id, electionYear = 2024) {
     sideAVoters: sideA[i],
     sideBVoters: totals[i] - sideA[i],
   }));
-  const referencePlan = Object.fromEntries(precincts.map((precinct, i) => [precinct.id, reference.plan[i] + 1]));
+  const referencePlan = Object.fromEntries(precincts.map((precinct, i) => [precinct.id, plan[i] + 1]));
   const grid = sampleRegionGrid(regions.map(region => region[5]), 2);
   return {
     ...assembleState({
@@ -108,6 +128,7 @@ export function generatePresetState(id, electionYear = 2024) {
     }),
     preset: id,
     geographic: true,
+    geography,
     electionYear,
     countyResults: true,
     outlineRings: outline.slice(1),
