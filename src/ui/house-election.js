@@ -53,7 +53,7 @@ export function createHouseElection({ districts, onStart, onUpdate }) {
     red.style.width = `${100 * counts.republican / entries.length}%`;
     legend.textContent = view.value === 'swing'
       ? 'Blue swung Democratic. Red swung Republican. Darker means a larger swing. Gold outlines mark flips.'
-      : 'Blue leads Democratic. Red leads Republican. Darker means a larger margin.';
+      : `Blue means a Democratic lead. Red means a Republican lead. Darker means a larger margin.${baseline ? '' : ' Gold outlines mark flips.'}`;
   }
 
   function refresh() {
@@ -86,7 +86,7 @@ export function createHouseElection({ districts, onStart, onUpdate }) {
     active = true;
     setLoading(loading);
     view.options[1].disabled = view.options[2].disabled = false;
-    view.value = 'swing';
+    view.value = 'result';
     announcement.textContent = '';
     onStart();
     refresh();
