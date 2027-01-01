@@ -1,5 +1,4 @@
-import { connectedComponents } from './geometry.js';
-import { reassignPrecincts } from './districts.js';
+import { checkEditUnit, getCountyEditUnits, reassignPrecincts } from './districts.js';
 
 export const BRUSH_SIZE = Object.freeze({ min: 10, max: 150, step: 5, default: 50 });
 export const BRUSH_MODES = Object.freeze(['add', 'erase']);
@@ -48,7 +47,6 @@ function membersByDistrict(state) {
 export function applySegment(state, stroke, a, b, { labels = true } = {}) {
   const { district: selected, mode } = stroke;
   const ids = precinctsInCapsule(state, a, b, stroke.radius);
-  for (const id of ids) stroke.covered.add(id);
   if (!ids.length) return { state, stroke, changed: 0 };
 
   const byId = state.precinctsById;
@@ -66,54 +64,29 @@ export function applySegment(state, stroke, a, b, { labels = true } = {}) {
     working[id] = to;
     changes[id] = to;
   };
-  // A district stays one piece without this precinct (a district with no or one precinct left always does).
-  const staysConnectedWithout = (district, id) => {
-    const rest = [...setOf(district)].filter((m) => m !== id);
-    if (rest.length <= 1) return true;
-    const inside = new Set(rest);
-    return connectedComponents(rest, (m) => byId.get(m).neighbors.filter((n) => inside.has(n))).length === 1;
-  };
+  // An empty district starts with the covered area nearest the start of the segment.
+  const order = mode === 'erase' || setOf(selected).size ? ids
+    : [...ids].sort((p, q) => Math.hypot(...centerOf(byId.get(p)).map((v, k) => v - a[k])) - Math.hypot(...centerOf(byId.get(q)).map((v, k) => v - a[k])) || (p < q ? -1 : 1));
+  const counties = getCountyEditUnits(state);
+  const units = [...new Set(order.map(id => counties?.get(byId.get(id).county) ?? [id]))];
+  for (const unit of units) for (const id of unit) stroke.covered.add(id);
+  const to = mode === 'erase' ? null : selected;
 
-  if (mode === 'erase') {
-    for (let progress = true; progress;) {
-      progress = false;
-      for (const id of ids) {
-        if (working[id] !== selected) continue;
-        if (staysConnectedWithout(selected, id)) {
-          assign(id, null);
+  for (let progress = true; progress;) {
+    progress = false;
+    for (const unit of units) {
+      const affected = new Set(unit.map(id => working[id] ?? null));
+      if (mode === 'erase' ? !affected.has(selected) : affected.size === 1 && affected.has(to)) continue;
+      const claimed = stroke.unclaimedOnly && [...affected].some(district => district !== null && district !== to);
+      const problem = claimed ? { reason: 'claimed' } : checkEditUnit(state, unit, to, affected, setOf);
+      for (const id of unit) {
+        if (problem) stroke.reasons.set(id, problem.reason.replace(/^split-/, 'splits-'));
+        else {
           stroke.reasons.delete(id);
+          if ((working[id] ?? null) === to) continue;
+          assign(id, to);
           progress = true;
-        } else {
-          stroke.reasons.set(id, 'splits-selected');
         }
-      }
-    }
-  } else {
-    // An empty district starts with the covered precinct nearest the start of the segment.
-    const order = setOf(selected).size
-      ? ids
-      : [...ids].sort((p, q) => Math.hypot(...centerOf(byId.get(p)).map((v, k) => v - a[k])) - Math.hypot(...centerOf(byId.get(q)).map((v, k) => v - a[k])) || (p < q ? -1 : 1));
-    for (let progress = true; progress;) {
-      progress = false;
-      for (const id of order) {
-        if (working[id] === selected) continue;
-        const from = working[id] ?? null;
-        if (stroke.unclaimedOnly && from !== null) {
-          stroke.reasons.set(id, 'claimed');
-          continue;
-        }
-        const target = setOf(selected);
-        if (target.size && !byId.get(id).neighbors.some((n) => target.has(n))) {
-          stroke.reasons.set(id, 'not-adjacent');
-          continue;
-        }
-        if (from !== null && !staysConnectedWithout(from, id)) {
-          stroke.reasons.set(id, 'splits-source');
-          continue;
-        }
-        assign(id, selected);
-        stroke.reasons.delete(id);
-        progress = true;
       }
     }
   }
@@ -148,13 +121,14 @@ export function finishStroke(state, stroke) {
     const before = stroke.before[id] ?? null;
     const after = state.assignments[id] ?? null;
     if (mode === 'erase') {
-      if (before !== district) result.unchanged += 1;
-      else if (after !== district) {
+      if (before !== null && after === null) {
         result.removed += 1;
         result.changed.push(id);
-      } else {
+      } else if (before !== district) result.unchanged += 1;
+      else {
+        const reason = stroke.reasons.get(id) ?? 'splits-selected';
         result.skipped += 1;
-        result.reasons['splits-selected'] = (result.reasons['splits-selected'] ?? 0) + 1;
+        result.reasons[reason] = (result.reasons[reason] ?? 0) + 1;
       }
     } else if (after === district) {
       if (before === district) result.unchanged += 1;

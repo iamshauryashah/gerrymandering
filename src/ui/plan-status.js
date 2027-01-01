@@ -13,6 +13,7 @@ export function describePlan(status) {
   if (status.valid) return 'Valid plan';
   const missing = [];
   if (!status.complete) missing.push(`${status.unassigned} ${status.unassigned === 1 ? 'precinct has' : 'precincts have'} no district`);
+  if (status.splitCounties?.length) missing.push('keep each Iowa county in one district');
   if (!status.contiguous) missing.push('a district is in pieces');
   if (status.balance.empty) missing.push(`${status.balance.empty} ${status.balance.empty === 1 ? 'district is' : 'districts are'} empty`);
   else if (!status.balanced) missing.push('districts are not balanced');
@@ -44,5 +45,8 @@ export function renderPlanStatus(container, status) {
   add('difference', 'Difference', hasFilled ? `${formatCount(balance.difference)} voters (${percent(balance.differencePercent)})` : '—');
   add('limit', 'Allowed difference', percent(balance.ratio * 100));
   add('unassigned', 'Precincts with no district', String(status.unassigned));
-  container.replaceChildren(heading, overall, balanceLine, rows);
+  const countyWarning = status.splitCounties?.length
+    ? [el('p', 'plan-county-warning', `Assign each of these counties as a whole: ${status.splitCounties.join(', ')}.`)]
+    : [];
+  container.replaceChildren(heading, overall, ...countyWarning, balanceLine, rows);
 }

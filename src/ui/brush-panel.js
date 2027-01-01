@@ -8,6 +8,7 @@ export function createBrushPanel(root, { onToggle, onMode, onSize, onUnclaimedOn
   const modeGroup = $('brush-mode');
   const radios = [...root.querySelectorAll('input[name="brush-mode"]')];
   const unclaimed = $('brush-unclaimed');
+  const unclaimedLabel = $('brush-unclaimed-label');
   const size = $('brush-size');
   const output = $('brush-size-output');
   const hint = $('brush-hint');
@@ -30,7 +31,7 @@ export function createBrushPanel(root, { onToggle, onMode, onSize, onUnclaimedOn
 
   return {
     // `available` is true only while a district is selected for editing.
-    render({ available, on, mode, size: radius, unclaimedOnly }) {
+    render({ available, on, mode, size: radius, unclaimedOnly, wholeCounties }) {
       toggle.disabled = !available;
       toggle.setAttribute('aria-pressed', String(Boolean(on)));
       toggle.textContent = on ? 'Brush: on' : 'Brush: off';
@@ -38,6 +39,8 @@ export function createBrushPanel(root, { onToggle, onMode, onSize, onUnclaimedOn
         radio.disabled = !available;
         radio.checked = radio.value === mode;
       }
+      const units = wholeCounties ? 'counties' : 'precincts';
+      if (unclaimedLabel) unclaimedLabel.textContent = `Only unclaimed ${units}`;
       unclaimed.checked = Boolean(unclaimedOnly);
       unclaimed.disabled = !available || mode === 'erase';
       if (available && mode === 'erase') {
@@ -53,7 +56,7 @@ export function createBrushPanel(root, { onToggle, onMode, onSize, onUnclaimedOn
       modeGroup.dataset.mode = mode;
       if (!available) hint.textContent = "Pick a district's pen to use the brush.";
       else if (on) hint.textContent = 'Click or drag on the map. Hold Shift to swap Add and Erase.';
-      else hint.textContent = 'Turn the brush on to add or erase many precincts at once.';
+      else hint.textContent = `Turn the brush on to add or erase many ${units} at once.`;
       showNotes();
     },
     say(text) {

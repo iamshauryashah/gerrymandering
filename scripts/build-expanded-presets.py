@@ -259,7 +259,19 @@ def build(task):
             for i, count in zip(ids, distribute([regions[i][1] for i in ids], sum(totals[county])), strict=True):
                 turnout[i] = count
         assert min(turnout) > 0, (name, year)
-        plans[year] = reference_plan(links, turnout, seats, f'{slug}-{year}')
+        if abbr == 'ia':
+            codes = sorted(indices)
+            county_index = {county: i for i, county in enumerate(codes)}
+            county_links = [
+                {county_index[grouped[j][2]] for i in indices[county] for j in links[i]
+                 if grouped[j][2] != county}
+                for county in codes
+            ]
+            county_plan = reference_plan(county_links, [sum(totals[c]) for c in codes],
+                                        seats, f'iowa-whole-counties-{year}')
+            plans[year] = [county_plan[county_index[county]] for _, _, county in grouped]
+        else:
+            plans[year] = reference_plan(links, turnout, seats, f'{slug}-{year}')
 
     data = dict(name=name, districtCount=seats, outline=rings(union_all(views)),
                 counties=[c for _, _, c in grouped], geography='tracts' if tracts else 'voting-districts',

@@ -1,3 +1,4 @@
+import { countyName, dividedCounties, groupByCounty, requiresWholeCounties } from './county-rules.js';
 import { connectedComponents, gridCellCenter, interiorDistances } from './geometry.js';
 import { getResult } from './formatters.js';
 
@@ -120,36 +121,52 @@ export function isContiguous(state, precinctIds) {
   return connectedComponents(precinctIds, (id) => byId.get(id).neighbors.filter((n) => inside.has(n))).length === 1;
 }
 
-function splitsWithout(state, districtNumber, precinctId) {
-  return !isContiguous(state, membersOf(state, districtNumber).filter((id) => id !== precinctId));
+export function getCountyEditUnits(state) {
+  if (!requiresWholeCounties(state.preset)) return null;
+  const groups = groupByCounty(state.precincts, precinct => precinct.county);
+  return new Map([...groups].map(([county, members]) => [county, members.map(precinct => precinct.id)]));
 }
 
-// Decides what clicking a precinct does while a district is selected, and whether it would break a district apart.
+// Check the full assignment before changing any part of an edit unit.
+export function checkEditUnit(state, ids, to, affected, membersOfDistrict) {
+  const unit = new Set(ids);
+  if (to !== null) {
+    const target = membersOfDistrict(to);
+    const connected = ids.length === 1
+      ? target.size === 0 || precinctLookup(state).get(ids[0]).neighbors.some(id => target.has(id))
+      : isContiguous(state, [...new Set([...target, ...ids])]);
+    if (!connected) return { reason: 'not-adjacent', district: to };
+  }
+  for (const district of affected) {
+    if (district === null || district === to) continue;
+    if (!isContiguous(state, [...membersOfDistrict(district)].filter(id => !unit.has(id)))) {
+      return { reason: to === null ? 'split-selected' : 'split-source', district };
+    }
+  }
+  return null;
+}
+
+// A click toggles an edit unit. In a legacy split county, selecting any district
+// reunites the county there, provided the affected districts stay connected.
 export function getEditAction(state, precinctId, selected) {
-  const byId = precinctLookup(state);
-  const precinct = byId.get(precinctId);
+  const precinct = precinctLookup(state).get(precinctId);
   if (!precinct) throw new Error(`Invalid precinct ID: ${precinctId}`);
   validateDistrictNumber(state, selected);
-  const from = state.assignments[precinctId] ?? null;
-  if (from === selected) {
-    const allowed = !splitsWithout(state, selected, precinctId);
-    return { action: 'remove', from, to: null, allowed, reason: allowed ? null : 'split-selected' };
-  }
-  const action = from === null ? 'add' : 'move';
-  const target = membersOf(state, selected);
-  if (target.length && !precinct.neighbors.some((n) => state.assignments[n] === selected)) {
-    return { action, from, to: selected, allowed: false, reason: 'not-adjacent' };
-  }
-  if (from !== null && splitsWithout(state, from, precinctId)) {
-    return { action, from, to: selected, allowed: false, reason: 'split-source' };
-  }
-  return { action, from, to: selected, allowed: true, reason: null };
+  const ids = getCountyEditUnits(state)?.get(precinct.county) ?? [precinctId];
+  const affected = new Set(ids.map(id => state.assignments[id] ?? null));
+  const to = affected.size === 1 && affected.has(selected) ? null : selected;
+  const action = to === null ? 'remove' : affected.size === 1 && affected.has(null) ? 'add' : 'move';
+  const problem = checkEditUnit(state, ids, to, affected, district => new Set(membersOf(state, district)));
+  const from = problem?.reason === 'split-source' ? problem.district : state.assignments[precinctId] ?? null;
+  return { action, from, to, allowed: !problem, reason: problem?.reason ?? null };
 }
 
 export function applyPrecinctEdit(state, precinctId, selected) {
   const edit = getEditAction(state, precinctId, selected);
   if (!edit.allowed) return { state, edit };
-  return { state: reassignPrecinct(state, precinctId, edit.to), edit };
+  const ids = getCountyEditUnits(state)?.get(precinctLookup(state).get(precinctId).county) ?? [precinctId];
+  const changes = Object.fromEntries(ids.map(id => [id, edit.to]));
+  return { state: reassignPrecincts(state, changes), edit };
 }
 
 export function countUnassigned(state) {
@@ -203,8 +220,15 @@ export function getPlanStatus(state, districts = state.districts ?? summarizeDis
   const unassigned = countUnassigned(state);
   const contiguous = districts.every((d) => d.components.length <= 1);
   const balance = getBalance(state, districts);
+  const wholeCounties = requiresWholeCounties(state.preset);
+  const splitCounties = wholeCounties ? dividedCounties(
+    groupByCounty(state.precincts, precinct => precinct.county),
+    precinct => state.assignments[precinct.id] ?? null,
+  ).map(members => countyName(members[0])) : [];
   return {
-    valid: unassigned === 0 && contiguous && balance.pass,
+    valid: unassigned === 0 && contiguous && balance.pass && splitCounties.length === 0,
+    wholeCounties,
+    splitCounties,
     complete: unassigned === 0,
     unassigned,
     contiguous,

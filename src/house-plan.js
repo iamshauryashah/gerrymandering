@@ -1,12 +1,21 @@
+import { dividedCounties, groupByCounty, requiresWholeCounties } from './county-rules.js';
 import { DEFAULT_BALANCE_RATIO, summarizeDistricts } from './districts.js';
 import { countyTurnout, generatePresetState, presetReturns, presetSeed } from './preset-state.js';
 
-export function validateHousePlan(id, data, plan) {
+export function housePlanSplitsCounties(id, data, assignments) {
+  if (!requiresWholeCounties(id) || !Array.isArray(assignments) || assignments.length !== data.regions.length) return false;
+  const groups = groupByCounty(data.counties.map((_, index) => index), index => data.counties[index]);
+  return dividedCounties(groups, index => assignments[index]).length > 0;
+}
+
+export function validateHousePlan(id, data, plan, { allowLegacyCountySplits = false } = {}) {
   if (!plan || plan.seed !== presetSeed(id) || ![2020, 2024].includes(plan.year)) return false;
   const { assignments } = plan;
   const { regions, districtCount } = data;
   if (!Array.isArray(assignments) || assignments.length !== regions.length ||
       !assignments.every(n => Number.isInteger(n) && n >= 1 && n <= districtCount)) return false;
+
+  if (!allowLegacyCountySplits && housePlanSplitsCounties(id, data, assignments)) return false;
 
   const districts = Array.from({ length: districtCount }, () => []);
   assignments.forEach((district, index) => districts[district - 1].push(index));
@@ -34,7 +43,7 @@ export function validateHousePlan(id, data, plan) {
 }
 
 export function restoreHousePlan(id, data, plan) {
-  if (plan?.state !== id || !validateHousePlan(id, data, plan)) {
+  if (plan?.state !== id || !validateHousePlan(id, data, plan, { allowLegacyCountySplits: true })) {
     throw new Error('This plan does not match the current state map.');
   }
   const state = generatePresetState(id, plan.year, data);

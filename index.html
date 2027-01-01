@@ -81,7 +81,13 @@
               </div>
             </section>
 
-            <section class="saved-maps-tools" aria-label="Maps in your profile">
+            <section class="saved-maps-tools" aria-label="District plans">
+              <select class="preset-picker" data-role="district-template" aria-label="Use a district template" hidden>
+                <option value="" selected disabled>Use a template</option>
+                <option id="house-template" value="house">2026 House districts</option>
+                <option value="balanced">Balanced starter</option>
+                <option value="blank">Blank districts</option>
+              </select>
               <button type="button" data-role="save-map">Save map</button>
               <button type="button" data-role="my-maps">My maps</button>
               <button type="button" data-role="add-house-state" hidden>Add to U.S. House map</button>
@@ -126,7 +132,7 @@
               <label><input type="radio" name="brush-mode" value="add" checked disabled> Add</label>
               <label><input type="radio" name="brush-mode" value="erase" disabled> Erase</label>
             </fieldset>
-            <label class="brush-unclaimed"><input type="checkbox" data-role="brush-unclaimed" disabled> Only unclaimed precincts</label>
+            <label class="brush-unclaimed"><input type="checkbox" data-role="brush-unclaimed" disabled> <span data-role="brush-unclaimed-label">Only unclaimed precincts</span></label>
             <span class="visually-hidden" id="brush-unclaimed-note" data-role="brush-unclaimed-note">Applies to Add only</span>
             <div class="brush-size-field">
               <label for="brush-size">Brush size</label>
@@ -172,6 +178,7 @@
         <p class="help-intro">Same voters. Different boundaries. Different winners! Draw voting districts and see how their shapes change who wins the most seats.</p>
         <section aria-labelledby="help-start">
           <h3 id="help-start">Your first map</h3>
+          <p><strong>Use a template</strong> to start with a balanced starter or the 2026 U.S. House districts fitted to the editable areas of a real state. Iowa uses the official county assignments. Pick <strong>Blank districts</strong> to draw from scratch.</p>
           <ol>
             <li><strong>Choose a district.</strong> Click its pen in the district list. Districts start empty.</li>
             <li><strong>Add precincts.</strong> Click anywhere for its first precinct, then add neighboring precincts. Click one of its precincts again to remove it. You can also move a neighboring precinct from another district, as long as both districts stay connected.</li>

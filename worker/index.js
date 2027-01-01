@@ -1,7 +1,7 @@
 import { pageAccess } from './page-access.js';
 import { MAX_SAVE_BYTES, validateMap } from '../src/map-save.js';
 import { isPresetState, loadPresetData } from '../src/preset-state.js';
-import { validateHousePlan } from '../src/house-plan.js';
+import { validateHousePlan, housePlanSplitsCounties } from '../src/house-plan.js';
 
 const CANONICAL = 'https://gerry.shauryaswebsites.com';
 const json = (value, status = 200) => new Response(JSON.stringify(value), {
@@ -68,6 +68,9 @@ export default {
           if (!response.ok) throw new Error('Preset unavailable');
           return response.json();
         });
+        if (housePlanSplitsCounties(state, data, plan?.assignments)) {
+          return error('Iowa congressional districts must keep each county whole.', 400);
+        }
         if (!validateHousePlan(state, data, plan)) {
           return error('Finish a connected, balanced real-state plan before adding it.', 400);
         }

@@ -599,7 +599,7 @@ button:focus-visible,
 
 .saved-maps-tools { display: flex; flex-wrap: wrap; gap: 8px; }
 .saved-maps-tools button, .maps-dialog button { border: 1px solid var(--ink); border-radius: 999px; padding: 6px 14px; min-height: 36px; color: var(--ink); background: var(--card); font: inherit; cursor: pointer; }
-.saved-maps-tools button:first-child, .maps-dialog button[type="submit"] { background: var(--accent); color: white; border-color: var(--accent); }
+.saved-maps-tools [data-role="save-map"], .maps-dialog button[type="submit"] { background: var(--accent); color: white; border-color: var(--accent); }
 .is-building .saved-maps-tools { display: none; }
 .maps-dialog { width: min(540px, calc(100vw - 24px)); max-height: calc(100dvh - 48px); box-sizing: border-box; overflow: auto; padding: 20px; border: 1px solid var(--accent); border-radius: var(--radius); background: var(--card); color: var(--ink); }
 .maps-dialog::backdrop { background: rgb(0 0 0 / 0.45); }

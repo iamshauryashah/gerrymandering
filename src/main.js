@@ -1,3 +1,4 @@
+import { countyName, requiresWholeCounties } from './county-rules.js';
 import { applyElectionSwing, normalizeSwing } from './election-swing.js';
 import { captureMap, restoreMap } from './map-save.js';
 import { createSavedMaps } from './ui/saved-maps.js';
@@ -55,6 +56,7 @@ export function createApp(root, {
     newMap: $('new-map'),
     presetPicker: $('preset-picker'),
     electionYear: $('election-year'),
+    districtTemplate: $('district-template'),
     mapFocus: $('map-focus'),
     notice: $('notice'),
     buildState: $('build-state'),
@@ -238,7 +240,7 @@ export function createApp(root, {
       app.brush.on = false;
       if (app.stroke) finishRun();
     }
-    brushPanel?.render({ available, on: app.brush.on, mode: app.brush.mode, size: app.brush.size, unclaimedOnly: app.brush.unclaimedOnly });
+    brushPanel?.render({ available, on: app.brush.on, mode: app.brush.mode, size: app.brush.size, unclaimedOnly: app.brush.unclaimedOnly, wholeCounties: requiresWholeCounties(app.state?.preset) });
     mapView.setBrush({ active: app.brush.on, radius: app.brush.size, mode: app.stroke ? app.stroke.stroke.mode : app.brush.mode });
     root.classList.toggle('is-brushing', app.brush.on);
   }
@@ -358,7 +360,8 @@ export function createApp(root, {
   function renderEditingStatus() {
     const n = app.editingDistrict;
     elements.status.hidden = !n;
-    elements.status.textContent = n ? `Editing District ${n}: click precincts to add or remove them. Press Escape or the pen again to stop.` : '';
+    const units = requiresWholeCounties(app.state.preset) ? 'whole counties' : 'precincts';
+    elements.status.textContent = n ? `Editing District ${n}: click to add or remove ${units}. Press Escape or the pen again to stop.` : '';
     root.classList.toggle('is-editing', Boolean(n));
     renderBrush();
   }
@@ -668,8 +671,10 @@ export function createApp(root, {
   }
 
   function blockedMessage(edit, precinctId) {
-    const name = app.state.precinctsById.get(precinctId).name;
-    if (edit.reason === 'not-adjacent') return `District ${edit.to} must stay connected. Pick a precinct that touches it.`;
+    const precinct = app.state.precinctsById.get(precinctId);
+    const wholeCounties = requiresWholeCounties(app.state.preset);
+    const name = wholeCounties ? countyName(precinct) : precinct.name;
+    if (edit.reason === 'not-adjacent') return `District ${edit.to} must stay connected. Pick a ${wholeCounties ? 'county' : 'precinct'} that touches it.`;
     if (edit.reason === 'split-source') return `Can't take ${name}: it would split District ${edit.from} into pieces.`;
     return `Can't remove ${name}: it would split District ${edit.from} into pieces.`;
   }
@@ -824,6 +829,11 @@ export function createApp(root, {
     const link = document.createElement('a');
     const presetId = isPresetState(state.preset) ? state.preset : '';
     if (elements.presetPicker) elements.presetPicker.value = presetId;
+    if (elements.districtTemplate) {
+      elements.districtTemplate.hidden = false;
+      elements.districtTemplate.value = '';
+      elements.districtTemplate.options.namedItem('house-template')?.toggleAttribute('hidden', !presetId);
+    }
     if (elements.electionYear) {
       elements.electionYear.hidden = !presetId || !state.countyResults;
       elements.electionYear.value = String(state.electionYear ?? 2024);
@@ -837,7 +847,7 @@ export function createApp(root, {
       if (state.countyResults) {
         const democrat = state.electionYear === 2020 ? 'Biden' : 'Harris';
         const geography = state.geography === 'tracts' ? ' Areas use grouped 2020 Census tracts.' : '';
-        elements.notice.textContent = `${state.electionYear} ${democrat} and Trump totals come from county returns. Local shares are modeled using density and location.${geography}`;
+        elements.notice.textContent = `${state.electionYear} ${democrat} and Trump totals come from county returns. Local shares are modeled using density and location.${geography}${requiresWholeCounties(state.preset) ? ' Iowa districts are drawn using whole counties.' : ''}`;
       } else if (state.electionYear === 2024) {
         elements.notice.textContent = 'The starting statewide totals use 2024 Harris and Trump votes from the FEC. Local votes are modeled across grouped 2020 Census voting districts.';
       } else if (state.geographic) {
@@ -873,6 +883,60 @@ export function createApp(root, {
     setAddress('seed', app.state.seed);
     return true;
   }
+
+  let templateRequest = 0;
+  let houseTemplates;
+  async function applyTemplate(template) {
+    if (app.mode !== 'view' || !app.state) return;
+    abortStroke();
+    const current = app.state;
+    const request = ++templateRequest;
+    const hasWork = Object.values(current.assignments).some(district => district !== null);
+    if (hasWork && !confirm('Replace the districts on this map? Unsaved district edits will be lost.')) return;
+    let assignments;
+    try {
+      if (template === 'house') {
+        if (!isPresetState(current.preset)) return;
+        if (!houseTemplates) {
+          const response = await fetch(new URL('./preset-data/district-templates-2026.json', import.meta.url));
+          if (!response.ok) throw new Error('District templates unavailable');
+          houseTemplates = await response.json();
+        }
+        const plan = houseTemplates[current.preset];
+        if (plan?.length !== current.precincts.length) throw new Error('Template does not match this map');
+        assignments = Object.fromEntries(current.precincts.map((precinct, i) => [precinct.id, plan[i]]));
+      } else if (template === 'balanced') {
+        if (requiresWholeCounties(current.preset)) {
+          // An older Iowa save can contain a pre-rule starter.
+          const data = await loadPresetData(current.preset);
+          assignments = Object.fromEntries(current.precincts.map((precinct, i) =>
+            [precinct.id, data.plans[current.electionYear][i] + 1]));
+        } else {
+          assignments = current.referencePlan;
+        }
+      } else {
+        assignments = Object.fromEntries(current.precincts.map(precinct => [precinct.id, null]));
+      }
+      if (!assignments) throw new Error('Template unavailable');
+    } catch (error) {
+      if (request === templateRequest && app.state === current && app.mode === 'view') {
+        showEditMessage('The district template could not be loaded. Please try again.');
+      }
+      return;
+    }
+    if (request !== templateRequest || app.state !== current || app.mode !== 'view') return;
+    setEditing(null);
+    setAssignments(assignments);
+    showEditMessage(template === 'house' ? '2026 House districts loaded. Select a district to redraw it.'
+      : template === 'balanced' ? 'Balanced starter loaded. Select a district to redraw it.' : 'Districts cleared.');
+  }
+
+  elements.districtTemplate?.addEventListener('change', event => {
+    const picker = event.currentTarget;
+    const template = picker.value;
+    picker.value = '';
+    void applyTemplate(template);
+  });
 
   elements.retry?.addEventListener('click', () => load(createSeed()));
   elements.newMap?.addEventListener('click', () => newMap());
