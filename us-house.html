@@ -36,6 +36,7 @@
           </select>
         </label>
         <div class="house-seat-tally">
+          <p id="house-election-clock" aria-label="Election night clock" hidden></p>
           <p id="house-election-tally"></p>
           <div id="house-seat-bar" aria-hidden="true"><span></span><span></span></div>
           <p id="house-election-announcement" role="status"></p>
@@ -53,6 +54,7 @@
       </div>
     </section>
     <p class="house-source">The default map uses 2026 midterm boundaries and 2024 presidential votes counted within those lines. The simulation applies random national, state, and local shifts to that baseline. Profile plans estimate their baseline using Gerry’s 2024 county-based model and add separate swings in each precinct. <a href="https://the-db.co/presbycd">Original district vote totals by The Downballot</a>.</p>
+    <p class="house-source">Simulated calls follow the <a href="https://www.270towin.com/poll-closing-times/">scheduled 2026 poll closings</a>. Redrawn districts use the latest closing time among their counties. Real results take time to count.</p>
     <p class="house-source">Boundaries are simplified for display. Alaska and the main Hawaiian islands appear in insets at different scales. The compactness score compares a district’s area with its perimeter. A circle scores 100. <a href="https://www.census.gov/programs-surveys/decennial-census/about/rdo/congressional-districts.120th_Congress.html">U.S. Census Bureau boundary data</a></p>
   </main>
   <script type="module" src="/src/ui/house-map.js"></script>

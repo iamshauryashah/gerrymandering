@@ -85,3 +85,8 @@
 #house-seat-bar span:first-child { background: #1f5fb4; }
 #house-seat-bar span:last-child { background: #b8302a; }
 #house-election-legend { color: var(--muted); font-size: .9rem; margin: 10px 0 0; }
+#house-election-clock {
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+  margin-bottom: 3px;
+}

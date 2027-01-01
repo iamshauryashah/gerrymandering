@@ -1,3 +1,4 @@
+import { countyHousePollClose, originalHousePollClose } from '../house-poll-closing.js';
 import { twoPartyMargin } from '../house-election.js';
 import { houseVotes2024 } from '../preset-data/us-house-votes-2024-on-2026.js';
 import { createHouseElection } from './house-election.js';
@@ -27,7 +28,7 @@ function initialize({ states, districts: records, outlines }) {
     const [democratic, republican] = houseVotes2024[key];
     const turnout = democratic + republican;
     return { code, number, score, bounds, shape: new Path2D(path), key, democratic, turnout,
-      baselineMargin: twoPartyMargin({ democratic, turnout }) };
+      baselineMargin: twoPartyMargin({ democratic, turnout }), pollClose: originalHousePollClose(code, number) };
   });
   const borders = outlines.map(path => new Path2D(path));
   const originals = new Map(Object.keys(states).map(code => [code, districts.filter(d => d.code === code)]));
@@ -280,6 +281,7 @@ function initialize({ states, districts: records, outlines }) {
           district.precinctVotes = [];
           district.turnout = 0;
           district.democratic = 0;
+          district.pollClose = 0;
         }
         plan.assignments.forEach((number, i) => {
           const precinct = { turnout: totals[i], democratic: sideA[i] };
@@ -287,6 +289,7 @@ function initialize({ states, districts: records, outlines }) {
           district.precinctVotes.push(precinct);
           district.turnout += precinct.turnout;
           district.democratic += precinct.democratic;
+          district.pollClose = Math.max(district.pollClose, countyHousePollClose(code, data.counties[i]));
         });
         for (const district of entry.districts) district.baselineMargin = twoPartyMargin(district);
         return [code, { ...entry, plan }];

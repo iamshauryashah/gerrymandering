@@ -1,7 +1,7 @@
 import { getResultColor } from '../formatters.js';
 import { HOUSE_MAJORITY, houseWinner, simulateHouseElection, twoPartyMargin } from '../house-election.js';
 import { MATCHUPS } from '../matchups.js';
-import { shuffle } from '../random.js';
+import { formatHousePollClose, houseClosingWaves } from '../house-poll-closing.js';
 
 const pendingColor = '#e3e6e9';
 const matchup = MATCHUPS[0];
@@ -23,12 +23,13 @@ export function createHouseElection({ districts, onStart, onUpdate }) {
   const view = element('election-view');
   const legend = element('election-legend');
   const tally = element('election-tally');
+  const clock = element('election-clock');
   const announcement = element('election-announcement');
   const bar = element('seat-bar');
   const seatBars = [...bar.querySelectorAll('span')];
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   let results = new Map();
-  let animation = 0;
+  let waveTimer = 0;
   let loading = false;
   let active = false;
 
@@ -67,8 +68,9 @@ export function createHouseElection({ districts, onStart, onUpdate }) {
   }
 
   function reset() {
-    if (animation) cancelAnimationFrame(animation);
-    animation = 0;
+    clearTimeout(waveTimer);
+    waveTimer = 0;
+    clock.hidden = true;
     active = false;
     results = new Map();
     view.value = 'baseline';
@@ -80,37 +82,37 @@ export function createHouseElection({ districts, onStart, onUpdate }) {
 
   run.addEventListener('click', () => {
     if (active || loading) return;
-    const outcomes = [...simulateHouseElection(districts())];
-    const queue = shuffle(Math.random, outcomes);
+    const entries = districts();
+    const outcomes = simulateHouseElection(entries);
+    const waves = houseClosingWaves(entries);
     results = new Map();
     active = true;
     setLoading(loading);
     view.options[1].disabled = view.options[2].disabled = false;
     view.value = 'result';
     announcement.textContent = '';
+    clock.hidden = false;
+    clock.textContent = formatHousePollClose(waves[0][0] - 30);
     onStart();
     refresh();
-    let first = null;
-    let shown = 0;
-    function report(now) {
-      first ??= now;
-      const fraction = reduceMotion.matches ? 1 : Math.min(1, (now - first) / 1500);
-      const target = Math.floor(fraction * queue.length);
-      while (shown < target) {
-        const [key, result] = queue[shown++];
-        results.set(key, result);
-      }
+
+    let waveIndex = 0;
+    function reportWave() {
+      const [minutes, keys] = waves[waveIndex++];
+      clock.textContent = formatHousePollClose(minutes);
+      for (const key of keys) results.set(key, outcomes.get(key));
       refresh();
-      if (shown < queue.length) animation = requestAnimationFrame(report);
-      else {
-        animation = 0;
-        active = false;
-        setLoading(loading);
-        const flips = outcomes.filter(([, result]) => result.flipped).length;
-        announcement.textContent = `Simulation complete. ${flips} ${flips === 1 ? 'district flipped' : 'districts flipped'}.`;
+      if (waveIndex < waves.length) {
+        waveTimer = setTimeout(reportWave, reduceMotion.matches ? 300 : 720);
+        return;
       }
+      waveTimer = 0;
+      active = false;
+      setLoading(loading);
+      const flips = [...outcomes.values()].filter(result => result.flipped).length;
+      announcement.textContent = `Simulation complete. ${flips} ${flips === 1 ? 'district flipped' : 'districts flipped'}.`;
     }
-    animation = requestAnimationFrame(report);
+    waveTimer = setTimeout(reportWave, 380);
   });
   view.addEventListener('change', refresh);
   updateTally();
@@ -128,7 +130,7 @@ export function createHouseElection({ districts, onStart, onUpdate }) {
       return view.value !== 'baseline' && results.get(district.key)?.flipped;
     },
     describe(district) {
-      const baseline = `2024 two-party margin ${marginLabel(district.baselineMargin)}`;
+      const baseline = `2024 two-party margin ${marginLabel(district.baselineMargin)} · Polls close ${formatHousePollClose(district.pollClose)}`;
       if (view.value === 'baseline') return baseline;
       const result = results.get(district.key);
       if (!result) return `${baseline} · Awaiting simulated result`;
