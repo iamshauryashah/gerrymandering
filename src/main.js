@@ -360,8 +360,10 @@ export function createApp(root, {
   function renderEditingStatus() {
     const n = app.editingDistrict;
     elements.status.hidden = !n;
-    const units = requiresWholeCounties(app.state.preset) ? 'whole counties' : 'precincts';
-    elements.status.textContent = n ? `Editing District ${n}: click to add or remove ${units}. Press Escape or the pen again to stop.` : '';
+    const instruction = requiresWholeCounties(app.state.preset)
+      ? 'click to add or remove whole counties'
+      : 'click precincts to add or remove them';
+    elements.status.textContent = n ? `Editing District ${n}: ${instruction}. Press Escape or the pen again to stop.` : '';
     root.classList.toggle('is-editing', Boolean(n));
     renderBrush();
   }
