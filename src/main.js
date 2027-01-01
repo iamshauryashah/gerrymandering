@@ -889,7 +889,7 @@ export function createApp(root, {
   let templateRequest = 0;
   let houseTemplates;
   async function applyTemplate(template) {
-    if (app.mode !== 'view' || !app.state) return;
+    if (app.mode !== 'view' || !app.state || (template !== 'house' && template !== 'blank')) return;
     abortStroke();
     const current = app.state;
     const request = ++templateRequest;
@@ -907,19 +907,9 @@ export function createApp(root, {
         const plan = houseTemplates[current.preset];
         if (plan?.length !== current.precincts.length) throw new Error('Template does not match this map');
         assignments = Object.fromEntries(current.precincts.map((precinct, i) => [precinct.id, plan[i]]));
-      } else if (template === 'balanced') {
-        if (requiresWholeCounties(current.preset)) {
-          // An older Iowa save can contain a pre-rule starter.
-          const data = await loadPresetData(current.preset);
-          assignments = Object.fromEntries(current.precincts.map((precinct, i) =>
-            [precinct.id, data.plans[current.electionYear][i] + 1]));
-        } else {
-          assignments = current.referencePlan;
-        }
       } else {
         assignments = Object.fromEntries(current.precincts.map(precinct => [precinct.id, null]));
       }
-      if (!assignments) throw new Error('Template unavailable');
     } catch (error) {
       if (request === templateRequest && app.state === current && app.mode === 'view') {
         showEditMessage('The district template could not be loaded. Please try again.');
@@ -930,7 +920,7 @@ export function createApp(root, {
     setEditing(null);
     setAssignments(assignments);
     showEditMessage(template === 'house' ? '2026 House districts loaded. Select a district to redraw it.'
-      : template === 'balanced' ? 'Balanced starter loaded. Select a district to redraw it.' : 'Districts cleared.');
+      : 'Districts cleared.');
   }
 
   elements.districtTemplate?.addEventListener('change', event => {
