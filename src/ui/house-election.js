@@ -1,7 +1,7 @@
 import { getResultColor } from '../formatters.js';
 import { HOUSE_MAJORITY, houseWinner, simulateHouseElection, twoPartyMargin } from '../house-election.js';
 import { MATCHUPS } from '../matchups.js';
-import { formatHousePollClose, houseClosingWaves } from '../house-poll-closing.js';
+import { formatHousePollClose, scheduleHouseCalls } from '../house-poll-closing.js';
 
 const pendingColor = '#e3e6e9';
 const matchup = MATCHUPS[0];
@@ -29,7 +29,7 @@ export function createHouseElection({ districts, onStart, onUpdate }) {
   const seatBars = [...bar.querySelectorAll('span')];
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   let results = new Map();
-  let waveTimer = 0;
+  let electionFrame = 0;
   let loading = false;
   let active = false;
 
@@ -68,8 +68,8 @@ export function createHouseElection({ districts, onStart, onUpdate }) {
   }
 
   function reset() {
-    clearTimeout(waveTimer);
-    waveTimer = 0;
+    if (electionFrame) cancelAnimationFrame(electionFrame);
+    electionFrame = 0;
     clock.hidden = true;
     active = false;
     results = new Map();
@@ -84,7 +84,8 @@ export function createHouseElection({ districts, onStart, onUpdate }) {
     if (active || loading) return;
     const entries = districts();
     const outcomes = simulateHouseElection(entries);
-    const waves = houseClosingWaves(entries);
+    const queue = scheduleHouseCalls(entries, outcomes);
+    const startMinute = Math.min(...entries.map(district => district.pollClose)) - 30;
     results = new Map();
     active = true;
     setLoading(loading);
@@ -92,27 +93,39 @@ export function createHouseElection({ districts, onStart, onUpdate }) {
     view.value = 'result';
     announcement.textContent = '';
     clock.hidden = false;
-    clock.textContent = formatHousePollClose(waves[0][0] - 30);
+    clock.textContent = formatHousePollClose(startMinute);
     onStart();
     refresh();
 
-    let waveIndex = 0;
-    function reportWave() {
-      const [minutes, keys] = waves[waveIndex++];
-      clock.textContent = formatHousePollClose(minutes);
-      for (const key of keys) results.set(key, outcomes.get(key));
-      refresh();
-      if (waveIndex < waves.length) {
-        waveTimer = setTimeout(reportWave, reduceMotion.matches ? 300 : 720);
+    const msPerMinute = reduceMotion.matches ? 8 : 18;
+    const lastCall = queue.at(-1).at;
+    let startedAt;
+    let paintedAt = -Infinity;
+    let reported = 0;
+    function report(now) {
+      startedAt ??= now;
+      const minute = Math.min(lastCall, startMinute + (now - startedAt) / msPerMinute);
+      if (now - paintedAt >= (reduceMotion.matches ? 125 : 32) || minute === lastCall) {
+        paintedAt = now;
+        clock.textContent = formatHousePollClose(Math.floor(minute));
+        const previous = reported;
+        while (reported < queue.length && queue[reported].at <= minute) {
+          const { key, result } = queue[reported++];
+          results.set(key, result);
+        }
+        if (reported !== previous) refresh();
+      }
+      if (reported < queue.length) {
+        electionFrame = requestAnimationFrame(report);
         return;
       }
-      waveTimer = 0;
+      electionFrame = 0;
       active = false;
       setLoading(loading);
-      const flips = [...outcomes.values()].filter(result => result.flipped).length;
+      const flips = queue.filter(({ result }) => result.flipped).length;
       announcement.textContent = `Simulation complete. ${flips} ${flips === 1 ? 'district flipped' : 'districts flipped'}.`;
     }
-    waveTimer = setTimeout(reportWave, 380);
+    electionFrame = requestAnimationFrame(report);
   });
   view.addEventListener('change', refresh);
   updateTally();

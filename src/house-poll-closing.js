@@ -41,13 +41,14 @@ export function countyHousePollClose(code, county) {
   return stateClose.get(code) + (lateCounty.get(code)?.has(county) ? 60 : 0);
 }
 
-export function houseClosingWaves(districts) {
-  const waves = new Map();
-  for (const district of districts) {
-    if (!waves.has(district.pollClose)) waves.set(district.pollClose, []);
-    waves.get(district.pollClose).push(district.key);
-  }
-  return [...waves].sort((a, b) => a[0] - b[0]);
+// These delays are simulated reporting time after the scheduled close.
+export function scheduleHouseCalls(districts, outcomes, random = Math.random) {
+  return districts.map(({ key, pollClose }) => {
+    const result = outcomes.get(key);
+    const closeness = Math.max(0, 1 - Math.abs(result.margin) / 28);
+    const delay = 5 + 100 * closeness ** 1.5 + 38 * random();
+    return { key, result, at: pollClose + delay };
+  }).sort((a, b) => a.at - b.at);
 }
 
 export function formatHousePollClose(minutes) {
